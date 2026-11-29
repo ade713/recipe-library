@@ -1232,7 +1232,7 @@ failures propagate unchanged. The backend checks note membership and ownership.
 
 Tests cover the specific note URL, method, credentials, serialization, response
 identity, missing responses/tokens, storage failures, and API/network failures.
-Editing controls and list updates remain a separate UI milestone.
+Editing controls and list updates are described below.
 
 ## Adding personal notes from recipe detail
 
@@ -1247,7 +1247,26 @@ The detail route supplies header height to the keyboard-avoiding scroll layout,
 keeping multiline input and submission reachable while typing.
 
 Android verified validation, adding/persistence, pending controls, failure/retry,
-and keyboard access. Temporary save failure and delay were removed. Editing and
-deleting notes remain separate work.
+and keyboard access. Temporary save failure and delay were removed.
+Deleting notes remains separate work.
 
 Verification: all 701 mobile tests across 50 suites, TypeScript, and whitespace checks pass.
+
+## Editing personal notes from recipe detail
+
+Each saved note has an Edit action. One editor opens at a time with the saved text;
+other Edit actions disable until it closes. The multiline input preserves typed
+whitespace and validates/trims only on submission. Save and Cancel, along with the
+input, disable during a pending update. Failed saves show safe feedback and retain
+edits for retry or cancellation.
+
+RecipeNotesSection calls saveNoteChanges, replaces only the matching note with the
+returned object using the latest list state, and closes after success. Cancel
+leaves the saved list unchanged. Neither action reloads notes. The creation form
+stays mounted so an unsaved new note survives opening and closing an editor.
+
+Android verified prefill, cancellation, saving/reopening, blank validation,
+pending controls, failure/retry, keyboard access, and note layout. Temporary
+failure/delay code was removed. Note deletion remains a separate milestone.
+
+Verification: all 728 mobile tests across 52 suites, TypeScript, and whitespace checks pass.

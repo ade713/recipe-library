@@ -367,8 +367,7 @@ Both preserve supplied text and propagate errors.
 rejecting a missing response. `saveNoteChanges(recipeId, noteId, note)` retrieves
 stored credentials, rejects a missing token before requesting, and delegates to
 the helper. Both preserve supplied text and propagate failures. The backend
-verifies note membership and recipe ownership. This editing foundation is not yet
-connected to the mobile UI.
+verifies note membership and recipe ownership.
 
 [RecipeNoteForm](../mobile/src/notes/recipe-note-form.tsx) owns multiline input,
 blank validation, and save feedback. It preserves whitespace while typing, trims
@@ -390,8 +389,18 @@ on blur. On return it refreshes the recipe before mounting notes, avoiding a not
 request against the old render followed by another on remount. The parent owns
 focus handling through conditional mounting; the notes section loads on mount or
 recipe change and invalidates pending results on cleanup. Notes are fetched again on return;
-there is no persistent notes cache. Editing and deleting notes in the mobile UI
-remain future work.
+there is no persistent notes cache. Deleting notes in the mobile UI remains future work.
+
+[RecipeNoteEditForm](../mobile/src/notes/recipe-note-edit-form.tsx) initializes local
+text from the selected saved note. It validates and trims on submission, disables
+input/Save/Cancel while saving, and retains edits with safe feedback after failure.
+The section tracks one editing note ID and disables other Edit actions until the
+editor closes. Cancel unmounts the editor without changing the saved list. Saving
+calls saveNoteChanges and replaces the matching note with the server response
+using a functional state update, then closes the editor. Failures propagate to the
+form and leave it open for retry. Reopening initializes from the updated note.
+The creation form stays mounted, preserving unsaved new-note text during editing.
+Editor state is local and is discarded when the section unmounts.
 
 ## Known limitations and planned boundaries
 

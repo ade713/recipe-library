@@ -1745,3 +1745,28 @@ Next:
 - Add note editing controls and list integration in a separate focused PR.
 
 Verification: all 715 mobile tests across 50 suites and TypeScript pass.
+
+## Personal Note Editing UI — 2026-11-28
+
+Built:
+
+- Added a prefilled multiline note edit form with blank validation and trimmed submission.
+- Disabled input, Save, and Cancel during updates; preserved edits and safe feedback after failures.
+- Connected one editor at a time to saveNoteChanges and replaced the returned note without refetching.
+- Preserved unsaved creation text while editing and constrained row widths for wrapping.
+- Verified the Android flow and removed temporary failure/delay code.
+
+Learned:
+
+- Local state keeps a prefilled input editable; the initial prop is not the ongoing input value.
+- Closing an editor does not cancel a request, so Cancel disables during saving.
+- The parent closes the editor after success; reopening uses the updated saved note.
+- Functional updates preserve the latest notes list after an awaited request.
+- Propagated save errors let the form own feedback and recovery.
+- Both an outer row child and its input need width constraints for nested flex layouts.
+
+Next:
+
+- Keep note deletion in a separate focused milestone.
+
+Verification: all 728 mobile tests across 52 suites, TypeScript, and whitespace checks pass.
