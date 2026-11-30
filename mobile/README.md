@@ -1270,3 +1270,19 @@ pending controls, failure/retry, keyboard access, and note layout. Temporary
 failure/delay code was removed. Note deletion remains a separate milestone.
 
 Verification: all 728 mobile tests across 52 suites, TypeScript, and whitespace checks pass.
+
+## Note-deletion API and service
+
+`deleteNote(token, recipeId, noteId)` sends an authenticated DELETE to
+`/recipes/{recipeId}/notes/{noteId}` without a body. A successful 204 response
+resolves without a value; unlike create/update, no response object is required.
+`removeNote(recipeId, noteId)` retrieves stored credentials and rejects a missing
+token before making a request. It returns the deletion promise, preserving both
+completion timing and error propagation.
+
+Tests cover routing, authorization, no-content success, missing credentials,
+storage failures, and API/network errors. Confirmation controls and removing the
+note from the displayed list remain a separate UI milestone. No new Android
+verification is required for this API/service-only change.
+
+Verification: all 740 mobile tests across 52 suites, TypeScript, and whitespace checks pass.

@@ -369,6 +369,13 @@ stored credentials, rejects a missing token before requesting, and delegates to
 the helper. Both preserve supplied text and propagate failures. The backend
 verifies note membership and recipe ownership.
 
+`deleteNote(token, recipeId, noteId)` sends `DELETE` to the specific note endpoint
+without a request body. The backend enforces ownership and returns 204 No Content;
+apiFetch converts that to undefined, which is expected success for deletion.
+`removeNote(recipeId, noteId)` retrieves stored credentials, rejects a missing
+token, and returns the deletion promise so callers await completion and receive
+request failures. Deletion controls and local list removal are not connected yet.
+
 [RecipeNoteForm](../mobile/src/notes/recipe-note-form.tsx) owns multiline input,
 blank validation, and save feedback. It preserves whitespace while typing, trims
 on submission, disables input/submission while pending, and clears text only after
