@@ -1791,3 +1791,24 @@ Next:
 - Add confirmation controls and local list removal in a separate UI milestone.
 
 Verification: all 740 mobile tests across 52 suites, TypeScript, and whitespace checks pass.
+
+## Personal Note Deletion UI — 2026-11-30
+
+Built:
+
+- Added inline confirmation beneath the selected note, with Cancel and explicit deletion.
+- Added pending controls, Deleting… feedback, and safe failure/retry handling.
+- Connected removeNote and filtered only the deleted ID from the latest list after success.
+- Blocked conflicting Edit/Delete actions and preserved unsaved creation input.
+- Covered pending requests, retry, cancellation/reopening, and final-note empty state.
+- Verified Android behavior and long-note layout; removed temporary simulation.
+
+Learned:
+
+- Parent callbacks bind recipe/note IDs so confirmation remains focused on user feedback.
+- Cancel cannot abort an in-flight request, so it disables while deleting.
+- Clearing old errors before retry avoids displaying stale request feedback.
+- Derived disabled flags avoid duplicated state getting out of sync.
+- Awaiting success before filtering keeps notes visible when deletion fails.
+
+Verification: all 753 mobile tests across 54 suites, TypeScript, and whitespace checks pass.

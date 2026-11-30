@@ -374,7 +374,7 @@ without a request body. The backend enforces ownership and returns 204 No Conten
 apiFetch converts that to undefined, which is expected success for deletion.
 `removeNote(recipeId, noteId)` retrieves stored credentials, rejects a missing
 token, and returns the deletion promise so callers await completion and receive
-request failures. Deletion controls and local list removal are not connected yet.
+request failures. The notes section uses this service after explicit confirmation.
 
 [RecipeNoteForm](../mobile/src/notes/recipe-note-form.tsx) owns multiline input,
 blank validation, and save feedback. It preserves whitespace while typing, trims
@@ -396,18 +396,31 @@ on blur. On return it refreshes the recipe before mounting notes, avoiding a not
 request against the old render followed by another on remount. The parent owns
 focus handling through conditional mounting; the notes section loads on mount or
 recipe change and invalidates pending results on cleanup. Notes are fetched again on return;
-there is no persistent notes cache. Deleting notes in the mobile UI remains future work.
+there is no persistent notes cache.
 
 [RecipeNoteEditForm](../mobile/src/notes/recipe-note-edit-form.tsx) initializes local
 text from the selected saved note. It validates and trims on submission, disables
 input/Save/Cancel while saving, and retains edits with safe feedback after failure.
-The section tracks one editing note ID and disables other Edit actions until the
-editor closes. Cancel unmounts the editor without changing the saved list. Saving
+The section tracks one editing note ID and disables other Edit/Delete actions until
+the editor closes. Cancel unmounts the editor without changing the saved list. Saving
 calls saveNoteChanges and replaces the matching note with the server response
 using a functional state update, then closes the editor. Failures propagate to the
 form and leave it open for retry. Reopening initializes from the updated note.
 The creation form stays mounted, preserving unsaved new-note text during editing.
 Editor state is local and is discarded when the section unmounts.
+
+[RecipeNoteDeleteConfirmation](../mobile/src/notes/recipe-note-delete-confirmation.tsx)
+shows an inline warning beneath the selected note. The section tracks a confirmation
+ID, renders one row action at a time, and derives disabled Edit/Delete actions from
+the editing and confirmation IDs. Cancel closes confirmation without a request.
+The confirmation owns pending state and safe error feedback; both buttons disable
+and the delete title becomes Deleting… while awaiting its callback. The section
+awaits removeNote, filters only that ID from the latest notes state, and closes
+confirmation after success. Failures leave the note visible and allow retry or
+Cancel. Reopening mounts fresh confirmation state without stale errors.
+Creation stays mounted throughout, preserving unsaved input; deleting the final
+note shows the empty state without refetching. Confirmation state is local and
+resets when loading a recipe's notes or when the section unmounts.
 
 ## Known limitations and planned boundaries
 

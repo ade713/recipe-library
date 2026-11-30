@@ -1286,3 +1286,20 @@ note from the displayed list remain a separate UI milestone. No new Android
 verification is required for this API/service-only change.
 
 Verification: all 740 mobile tests across 52 suites, TypeScript, and whitespace checks pass.
+
+## Deleting personal notes from recipe detail
+
+Delete opens an inline confirmation beneath the selected note. Cancel leaves the
+list unchanged. Edit/Delete actions are disabled while an editor or confirmation
+is open. Confirm awaits removeNote before filtering that note from the latest
+list; no refetch is needed. The final deletion restores the empty state.
+
+The confirmation disables both buttons and shows Deleting… during the request.
+Failures keep the note visible with safe retry feedback. Cancel/reopen clears the
+old error. The creation form remains mounted so unsaved new-note input survives.
+
+Android verified confirmation, cancellation, deletion, the final-note empty state,
+creation-input preservation, blocked actions, pending/failure/retry behavior, and
+long-note layout. Temporary failure/delay code was removed.
+
+Verification: all 753 mobile tests across 54 suites, TypeScript, and whitespace checks pass.
