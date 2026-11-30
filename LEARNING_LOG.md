@@ -1770,3 +1770,24 @@ Next:
 - Keep note deletion in a separate focused milestone.
 
 Verification: all 728 mobile tests across 52 suites, TypeScript, and whitespace checks pass.
+
+## Mobile Note-Deletion Foundation — 2026-11-29
+
+Built:
+
+- Added deleteNote for authenticated deletion of a specific recipe note, accepting 204 No Content.
+- Added removeNote to retrieve stored credentials and return the deletion promise.
+- Covered request routing, no-content success, missing tokens, storage failures, and request errors.
+
+Learned:
+
+- A deletion succeeds without returning a note; undefined is expected for 204.
+- Awaiting or returning the request promise preserves completion timing and propagates failures.
+- Missing credentials must reject rather than suggest that deletion succeeded.
+- The future UI should keep a note visible after deletion failure so the user can retry.
+
+Next:
+
+- Add confirmation controls and local list removal in a separate UI milestone.
+
+Verification: all 740 mobile tests across 52 suites, TypeScript, and whitespace checks pass.

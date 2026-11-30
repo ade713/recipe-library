@@ -5,6 +5,16 @@ import { apiFetch } from "./client";
 const NOTE_ERROR_MESSAGE = "Expected a note response";
 const NOTE_LIST_ERROR_MESSAGE = "Expected a note list response";
 
+/** Delete a specific personal note using the supplied access token. */
+export async function deleteNote(token: string, recipeId: string, noteId: string): Promise<void> {
+  await apiFetch<void>(`/recipes/${recipeId}/notes/${noteId}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
 /** Fetch notes for a recipe using the supplied access token. */
 export async function listNotes(token: string, recipeId: string): Promise<NoteResponse[]> {
   const response = await apiFetch<NoteResponse[]>(`/recipes/${recipeId}/notes`, {

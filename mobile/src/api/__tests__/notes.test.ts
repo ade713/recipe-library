@@ -1,7 +1,7 @@
 import type { NoteResponse } from "@/types/note";
 
 import { ApiError } from "../errors";
-import { createNote, listNotes, updateNote } from "../notes";
+import { createNote, deleteNote, listNotes, updateNote } from "../notes";
 import * as client from "../client";
 
 const ACCESS_TOKEN = "test-access-token";
@@ -11,6 +11,33 @@ const NOTE_LIST_ERROR_MESSAGE = "Expected a note list response";
 const RECIPE_ID = "recipe-one";
 
 const networkError = () => new Error("Network unavailable");
+
+describe("deleteNote", () => {
+  const noteId = "existing-note-id";
+
+  it("deletes the specific note with authorization and accepts a no-content response", async () => {
+    const requestMock = jest.spyOn(client, "apiFetch").mockResolvedValue(undefined);
+
+    await expect(deleteNote(ACCESS_TOKEN, RECIPE_ID, noteId)).resolves.toBeUndefined();
+
+    expect(requestMock).toHaveBeenCalledTimes(1);
+    expect(requestMock).toHaveBeenCalledWith(`/recipes/${RECIPE_ID}/notes/${noteId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${ACCESS_TOKEN}` },
+    });
+  });
+
+  it.each([
+    { label: "unauthorized", error: new ApiError(401) },
+    { label: "unavailable note", error: new ApiError(404) },
+    { label: "server failure", error: new ApiError(500) },
+    { label: "network failure", error: networkError() },
+  ])("propagates deletion failures unchanged: $label", async ({ error }) => {
+    jest.spyOn(client, "apiFetch").mockRejectedValue(error);
+
+    await expect(deleteNote(ACCESS_TOKEN, RECIPE_ID, noteId)).rejects.toBe(error);
+  });
+});
 
 describe("updateNote", () => {
   const noteId = "existing-note-id";
