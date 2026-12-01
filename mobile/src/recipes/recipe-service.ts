@@ -1,4 +1,4 @@
-import { createRecipe, getRecipe, listRecipes, setRecipeFavorite, updateRecipe } from "@/api/recipes";
+import { createRecipe, deleteRecipe, getRecipe, listRecipes, setRecipeFavorite, updateRecipe } from "@/api/recipes";
 import type { ListRecipesOptions } from "@/api/recipes";
 import { getAccessToken } from "@/auth/token-storage";
 
@@ -64,4 +64,15 @@ export async function saveRecipeChanges(recipeId: string, payload: RecipeUpdateR
   }
 
   return updateRecipe(accessToken, recipeId, payload);
+}
+
+/** Delete a recipe using the stored access token. */
+export async function removeRecipe(recipeId: string): Promise<void> {
+  const accessToken = await getAccessToken();
+
+  if (accessToken === null) {
+    throw new Error(TOKEN_ERROR_MESSAGE);
+  }
+
+  return deleteRecipe(accessToken, recipeId);
 }
