@@ -9,14 +9,16 @@ const SAVE_ERROR_MESSAGE = "Unable to add note. Please try again.";
 
 type RecipeNoteFormProps = {
   onSubmit: (note: string) => Promise<void>;
+  disabled?: boolean;
 };
 
-export function RecipeNoteForm({ onSubmit }: RecipeNoteFormProps) {
+export function RecipeNoteForm({ onSubmit, disabled = false }: RecipeNoteFormProps) {
   const [noteText, setNoteText] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [saveErrorMessage, setSaveErrorMessage] = useState<string | null>(null);
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
 
+  const isDisabled = disabled || isSaving;
   const errorMessage = validationMessage ?? saveErrorMessage;
 
   const handleChangeNoteText = (text: string): void => {
@@ -26,7 +28,7 @@ export function RecipeNoteForm({ onSubmit }: RecipeNoteFormProps) {
   };
 
   const handleSubmit = async () => {
-    if (isSaving) {
+    if (isDisabled) {
       return;
     }
 
@@ -58,7 +60,7 @@ export function RecipeNoteForm({ onSubmit }: RecipeNoteFormProps) {
         value={noteText}
         autoCorrect={false}
         multiline={true}
-        editable={!isSaving}
+        editable={!isDisabled}
         placeholder={NOTE_PLACEHOLDER}
         textAlignVertical='top'
         onChangeText={handleChangeNoteText}
@@ -67,7 +69,7 @@ export function RecipeNoteForm({ onSubmit }: RecipeNoteFormProps) {
       <Button
         accessibilityLabel={ADD_NOTE_LABEL}
         title={ADD_NOTE_LABEL}
-        disabled={isSaving}
+        disabled={isDisabled}
         onPress={() => {
           void handleSubmit();
         }}

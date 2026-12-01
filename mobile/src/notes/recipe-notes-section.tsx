@@ -16,17 +16,21 @@ const RETRY_NOTES_LABEL = "Retry notes";
 
 type RecipeNotesSectionProps = {
   recipeId: string;
+  disabled?: boolean;
+  onMutationPendingChange?: (isPending: boolean) => void;
 };
 
-export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
+export function RecipeNotesSection({ recipeId, disabled = false, onMutationPendingChange }: RecipeNotesSectionProps) {
   const [notes, setNotes] = useState<NoteResponse[] | null>(null);
   const [isLoadingNotes, setIsLoadingNotes] = useState(true);
   const [loadingAttempt, setLoadingAttempt] = useState(0);
   const [notesErrorMessage, setNotesErrorMessage] = useState<string | null>(null);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [confirmingDeleteNoteId, setConfirmingDeleteNoteId] = useState<string | null>(null);
+  const [pendingMutationCount, setPendingMutationCount] = useState(0);
 
-  const disableNoteActions = editingNoteId !== null || confirmingDeleteNoteId !== null;
+  const isMutationPending = pendingMutationCount > 0;
+  const disableNoteActions = editingNoteId !== null || confirmingDeleteNoteId !== null || disabled;
 
   useEffect(() => {
     let active = true;
@@ -61,45 +65,67 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
     };
   }, [recipeId, loadingAttempt]);
 
-  const handleAddNote = async (note: string): Promise<void> => {
-    const response = await saveNote(recipeId, note);
-    setNotes((currentNotes) => {
-      if (currentNotes === null) {
-        return null;
-      }
+  useEffect(() => {
+    onMutationPendingChange?.(isMutationPending);
+  }, [isMutationPending, onMutationPendingChange]);
 
-      return [...currentNotes, response];
-    });
+  const handleAddNote = async (note: string): Promise<void> => {
+    setPendingMutationCount((count) => count + 1);
+
+    try {
+      const response = await saveNote(recipeId, note);
+      setNotes((currentNotes) => {
+        if (currentNotes === null) {
+          return null;
+        }
+
+        return [...currentNotes, response];
+      });
+    } finally {
+      setPendingMutationCount((count) => count - 1);
+    }
   };
 
   const handleUpdateNote = async (noteId: string, noteText: string): Promise<void> => {
-    const response = await saveNoteChanges(recipeId, noteId, noteText);
+    setPendingMutationCount((count) => count + 1);
 
-    setNotes((currentNotes) => {
-      if (currentNotes === null) {
-        return null;
-      }
+    try {
+      const response = await saveNoteChanges(recipeId, noteId, noteText);
 
-      return currentNotes.map((note) => (note.id === response.id ? response : note));
-    });
-    setEditingNoteId(null);
+      setNotes((currentNotes) => {
+        if (currentNotes === null) {
+          return null;
+        }
+
+        return currentNotes.map((note) => (note.id === response.id ? response : note));
+      });
+      setEditingNoteId(null);
+    } finally {
+      setPendingMutationCount((count) => count - 1);
+    }
   };
 
   const handleDeleteNote = async (noteId: string): Promise<void> => {
-    await removeNote(recipeId, noteId);
+    setPendingMutationCount((count) => count + 1);
 
-    setNotes((currentNotes) => {
-      if (currentNotes === null) {
-        return null;
-      }
+    try {
+      await removeNote(recipeId, noteId);
 
-      return currentNotes.filter((note) => note.id !== noteId);
-    });
-    setConfirmingDeleteNoteId(null);
+      setNotes((currentNotes) => {
+        if (currentNotes === null) {
+          return null;
+        }
+
+        return currentNotes.filter((note) => note.id !== noteId);
+      });
+      setConfirmingDeleteNoteId(null);
+    } finally {
+      setPendingMutationCount((count) => count - 1);
+    }
   };
 
   const retryLoadingNotes = () => {
-    if (isLoadingNotes) {
+    if (isLoadingNotes || disabled) {
       return;
     }
 
@@ -116,6 +142,7 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
           initialNote={note.note}
           onSubmit={(noteText) => handleUpdateNote(note.id, noteText)}
           onCancel={() => setEditingNoteId(null)}
+          disabled={disabled}
         />
       );
     }
@@ -127,6 +154,7 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
           <RecipeNoteDeleteConfirmation
             onCancel={() => setConfirmingDeleteNoteId(null)}
             onConfirm={() => handleDeleteNote(note.id)}
+            disabled={disabled}
           />
         </View>
       );
@@ -162,7 +190,12 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
       return (
         <>
           <Text style={styles.errorMessage}>{notesErrorMessage}</Text>
-          <Button accessibilityLabel={RETRY_NOTES_LABEL} title={RETRY_NOTES_LABEL} onPress={retryLoadingNotes} />
+          <Button
+            accessibilityLabel={RETRY_NOTES_LABEL}
+            title={RETRY_NOTES_LABEL}
+            disabled={disabled}
+            onPress={retryLoadingNotes}
+          />
         </>
       );
     }
@@ -181,7 +214,7 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
           </View>
         ))}
 
-        <RecipeNoteForm onSubmit={handleAddNote} />
+        <RecipeNoteForm onSubmit={handleAddNote} disabled={disabled} />
       </>
     );
   };

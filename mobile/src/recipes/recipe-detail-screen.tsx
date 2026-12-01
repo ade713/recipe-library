@@ -15,9 +15,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { RecipeNotesSection } from "@/notes/recipe-notes-section";
 import type { RecipeDetailResponse } from "@/types/recipe";
 
-import { loadRecipe, updateRecipeFavorite } from "./recipe-service";
+import { loadRecipe, removeRecipe, updateRecipeFavorite } from "./recipe-service";
+import { RecipeDeleteConfirmation } from "./recipe-delete-confirmation";
 
 const ADD_FAVORITE_TEXT = "Add to favorites";
+const DELETE_LABEL = "Delete recipe";
 const DESCRIPTION_TEST_ID = "recipe-description";
 const EDIT_RECIPE_LABEL = "Edit recipe";
 const IMAGE_ERROR_MESSAGE = "Recipe image unavailable.";
@@ -40,9 +42,16 @@ type RecipeDetailScreenProps = {
   headerHeight?: number;
   isFocused?: boolean;
   onEdit?: () => void;
+  onDeleted?: () => void;
 };
 
-export function RecipeDetailScreen({ recipeId, headerHeight = 0, isFocused = true, onEdit }: RecipeDetailScreenProps) {
+export function RecipeDetailScreen({
+  recipeId,
+  headerHeight = 0,
+  isFocused = true,
+  onEdit,
+  onDeleted,
+}: RecipeDetailScreenProps) {
   const [recipe, setRecipe] = useState<RecipeDetailResponse | null>(null);
   const [loadingAttempt, setLoadingAttempt] = useState(0);
   const [loadRecipeError, setLoadRecipeError] = useState<string | null>(null);
@@ -51,9 +60,11 @@ export function RecipeDetailScreen({ recipeId, headerHeight = 0, isFocused = tru
   const [isUpdatingFavorite, setIsUpdatingFavorite] = useState(false);
   const [updateFavoriteError, setUpdateFavoriteError] = useState<string | null>(null);
   const [hasImageError, setHasImageError] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isNoteMutationPending, setIsNoteMutationPending] = useState(false);
 
   const handleUpdateRecipeFavorite = async (): Promise<void> => {
-    if (recipe === null || isUpdatingFavorite) {
+    if (recipe === null || isUpdatingFavorite || isConfirmingDelete) {
       return;
     }
 
@@ -68,6 +79,15 @@ export function RecipeDetailScreen({ recipeId, headerHeight = 0, isFocused = tru
     } finally {
       setIsUpdatingFavorite(false);
     }
+  };
+
+  const handleDelete = async (): Promise<void> => {
+    if (recipe === null || onDeleted === undefined) {
+      return;
+    }
+
+    await removeRecipe(recipe.id);
+    onDeleted();
   };
 
   const handleOpenSourceLink = async (): Promise<void> => {
@@ -109,6 +129,8 @@ export function RecipeDetailScreen({ recipeId, headerHeight = 0, isFocused = tru
     setLoadRecipeError(null);
     setHasImageError(false);
     setRecipe(null);
+    setIsConfirmingDelete(false);
+    setIsNoteMutationPending(false);
 
     const getRecipe = async (): Promise<void> => {
       try {
@@ -175,10 +197,35 @@ export function RecipeDetailScreen({ recipeId, headerHeight = 0, isFocused = tru
               ))}
 
             {onEdit !== undefined && (
-              <Button accessibilityLabel={EDIT_RECIPE_LABEL} title={EDIT_RECIPE_LABEL} onPress={onEdit} />
+              <Button
+                accessibilityLabel={EDIT_RECIPE_LABEL}
+                title={EDIT_RECIPE_LABEL}
+                disabled={isConfirmingDelete || isNoteMutationPending}
+                onPress={onEdit}
+              />
             )}
 
-            <Button title={favoriteButtonTitle} onPress={handleUpdateRecipeFavorite} disabled={isUpdatingFavorite} />
+            {onDeleted !== undefined &&
+              (isConfirmingDelete ? (
+                <RecipeDeleteConfirmation
+                  recipeTitle={recipe.title}
+                  onCancel={() => setIsConfirmingDelete(false)}
+                  onConfirm={handleDelete}
+                />
+              ) : (
+                <Button
+                  accessibilityLabel={DELETE_LABEL}
+                  title={DELETE_LABEL}
+                  disabled={isUpdatingFavorite || isNoteMutationPending}
+                  onPress={() => setIsConfirmingDelete(true)}
+                />
+              ))}
+
+            <Button
+              title={favoriteButtonTitle}
+              onPress={handleUpdateRecipeFavorite}
+              disabled={isUpdatingFavorite || isConfirmingDelete}
+            />
             {updateFavoriteError !== null && <Text>{updateFavoriteError}</Text>}
 
             {shouldDisplaySourceDomain && <Text>{recipe.source_domain}</Text>}
@@ -235,7 +282,13 @@ export function RecipeDetailScreen({ recipeId, headerHeight = 0, isFocused = tru
               </>
             )}
 
-            {isFocused && <RecipeNotesSection recipeId={recipe.id} />}
+            {isFocused && (
+              <RecipeNotesSection
+                recipeId={recipe.id}
+                disabled={isConfirmingDelete}
+                onMutationPendingChange={setIsNoteMutationPending}
+              />
+            )}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
