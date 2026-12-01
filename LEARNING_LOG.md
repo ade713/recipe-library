@@ -1834,3 +1834,26 @@ Next:
 - Add recipe deletion confirmation and navigation in a separate UI milestone.
 
 Verification: all 765 mobile tests across 54 suites, TypeScript, and whitespace checks pass.
+
+## Recipe Deletion UI — 2026-12-01
+
+Built:
+
+- Added recipe-specific inline confirmation with pending controls and safe retry feedback.
+- Connected deletion to detail and dismissed to a refreshed library only after success.
+- Preserved note input and open controls while confirmation disables conflicting actions.
+- Tracked overlapping note mutations with a counter, blocking recipe editing/deletion until all settle.
+- Covered cancellation, failure/retry, overlapping requests, direct-entry navigation, and removal from history.
+- Completed Android verification and removed temporary request delays.
+
+Learned:
+
+- Routes own navigation; services retrieve credentials and delegate requests to API helpers.
+- dismissTo removes deleted detail from history instead of pushing another screen above it.
+- Keeping note controls mounted preserves local input when confirmation closes.
+- A counter handles overlapping requests; a boolean could unlock deletion too early.
+- finally releases pending state after success or failure, while errors reach the responsible UI.
+- Recipe editing can discard note UI feedback through navigation, while favorite updates affect independent data.
+
+Verification: the user reports tests green and TypeScript clear. All 14 focused
+detail-deletion tests passed after extending Edit recipe coverage. Android verified.
