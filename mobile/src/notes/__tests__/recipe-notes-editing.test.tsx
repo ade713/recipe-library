@@ -5,10 +5,11 @@ import * as noteService from "../note-service";
 
 const EDIT_NOTE_1_LABEL = "Edit note 1";
 const EDIT_NOTE_2_LABEL = "Edit note 2";
-const FIRST_NOTE = { id: "note-one", note: "Use fresh herbs." };
 const INPUT_LABEL = "Edit personal note";
 const RECIPE_ID = "recipe-one";
 const SAVE_LABEL = "Save note";
+
+const FIRST_NOTE = { id: "note-one", note: "Use fresh herbs." };
 const SECOND_NOTE = { id: "note-two", note: "Double the sauce." };
 
 const renderSection = async () => {
@@ -77,7 +78,8 @@ describe("RecipeNotesSection editing", () => {
   });
 
   it("keeps failed edits open for retry and leaves other notes unchanged", async () => {
-    const updatedNote = { ...FIRST_NOTE, note: "Use dried herbs." };
+    const dryHerbsText = "Use dried herbs.";
+    const updatedNote = { ...FIRST_NOTE, note: dryHerbsText };
     const saveErrorMessage = "Unable to update note. Please try again.";
     const privateErrorMessage = "Private failure";
 
@@ -89,7 +91,7 @@ describe("RecipeNotesSection editing", () => {
     const { loadMock } = await renderSection();
 
     await fireEvent.press(screen.getByRole("button", { name: EDIT_NOTE_1_LABEL }));
-    const text = "  Use dried herbs.  ";
+    const text = `  ${dryHerbsText}  `;
     await fireEvent.changeText(screen.getByLabelText(INPUT_LABEL), text);
     await fireEvent.press(screen.getByRole("button", { name: SAVE_LABEL }));
 

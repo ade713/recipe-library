@@ -3,7 +3,8 @@ import { Button, StyleSheet, Text, View } from "react-native";
 
 import type { NoteResponse } from "@/types/note";
 
-import { loadNotes, saveNote, saveNoteChanges } from "./note-service";
+import { loadNotes, removeNote, saveNote, saveNoteChanges } from "./note-service";
+import { RecipeNoteDeleteConfirmation } from "./recipe-note-delete-confirmation";
 import { RecipeNoteEditForm } from "./recipe-note-edit-form";
 import { RecipeNoteForm } from "./recipe-note-form";
 
@@ -23,6 +24,9 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
   const [loadingAttempt, setLoadingAttempt] = useState(0);
   const [notesErrorMessage, setNotesErrorMessage] = useState<string | null>(null);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [confirmingDeleteNoteId, setConfirmingDeleteNoteId] = useState<string | null>(null);
+
+  const disableNoteActions = editingNoteId !== null || confirmingDeleteNoteId !== null;
 
   useEffect(() => {
     let active = true;
@@ -31,6 +35,7 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
     setNotesErrorMessage(null);
     setNotes(null);
     setEditingNoteId(null);
+    setConfirmingDeleteNoteId(null);
 
     const getNotes = async (): Promise<void> => {
       try {
@@ -67,7 +72,7 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
     });
   };
 
-  const handleUpdateNote = async (noteId: string, noteText: string) => {
+  const handleUpdateNote = async (noteId: string, noteText: string): Promise<void> => {
     const response = await saveNoteChanges(recipeId, noteId, noteText);
 
     setNotes((currentNotes) => {
@@ -80,6 +85,19 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
     setEditingNoteId(null);
   };
 
+  const handleDeleteNote = async (noteId: string): Promise<void> => {
+    await removeNote(recipeId, noteId);
+
+    setNotes((currentNotes) => {
+      if (currentNotes === null) {
+        return null;
+      }
+
+      return currentNotes.filter((note) => note.id !== noteId);
+    });
+    setConfirmingDeleteNoteId(null);
+  };
+
   const retryLoadingNotes = () => {
     if (isLoadingNotes) {
       return;
@@ -89,6 +107,50 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
     setNotesErrorMessage(null);
 
     setLoadingAttempt((attempt) => attempt + 1);
+  };
+
+  const renderNoteRow = (note: NoteResponse, index: number) => {
+    if (editingNoteId === note.id) {
+      return (
+        <RecipeNoteEditForm
+          initialNote={note.note}
+          onSubmit={(noteText) => handleUpdateNote(note.id, noteText)}
+          onCancel={() => setEditingNoteId(null)}
+        />
+      );
+    }
+
+    if (confirmingDeleteNoteId === note.id) {
+      return (
+        <View style={styles.deleteConfirmation}>
+          <Text>{note.note}</Text>
+          <RecipeNoteDeleteConfirmation
+            onCancel={() => setConfirmingDeleteNoteId(null)}
+            onConfirm={() => handleDeleteNote(note.id)}
+          />
+        </View>
+      );
+    }
+
+    return (
+      <>
+        <Text style={styles.noteText}>{note.note}</Text>
+        <View style={styles.rowButtons}>
+          <Button
+            accessibilityLabel={`Edit note ${index + 1}`}
+            title={`Edit note ${index + 1}`}
+            disabled={disableNoteActions}
+            onPress={() => setEditingNoteId(note.id)}
+          />
+          <Button
+            accessibilityLabel={`Delete note ${index + 1}`}
+            title={`Delete note ${index + 1}`}
+            disabled={disableNoteActions}
+            onPress={() => setConfirmingDeleteNoteId(note.id)}
+          />
+        </View>
+      </>
+    );
   };
 
   const renderNotes = () => {
@@ -112,25 +174,10 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
     return (
       <>
         {notes.length === 0 && <Text>{EMPTY_NOTES_MESSAGE}</Text>}
+
         {notes.map((note, index) => (
           <View key={note.id} style={styles.fieldsRow}>
-            {editingNoteId === note.id ? (
-              <RecipeNoteEditForm
-                initialNote={note.note}
-                onSubmit={(noteText) => handleUpdateNote(note.id, noteText)}
-                onCancel={() => setEditingNoteId(null)}
-              />
-            ) : (
-              <>
-                <Text style={styles.noteText}>{note.note}</Text>
-                <Button
-                  accessibilityLabel={`Edit note ${index + 1}`}
-                  title={`Edit note ${index + 1}`}
-                  disabled={editingNoteId !== null}
-                  onPress={() => setEditingNoteId(note.id)}
-                />
-              </>
-            )}
+            {renderNoteRow(note, index)}
           </View>
         ))}
 
@@ -148,11 +195,19 @@ export function RecipeNotesSection({ recipeId }: RecipeNotesSectionProps) {
 }
 
 const styles = StyleSheet.create({
+  deleteConfirmation: {
+    flex: 1,
+    minWidth: 0,
+  },
   fieldsRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     gap: 8,
     marginBottom: 8,
+  },
+  rowButtons: {
+    flexDirection: "row",
+    gap: 4,
   },
   noteText: {
     flex: 1,
