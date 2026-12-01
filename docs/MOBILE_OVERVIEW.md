@@ -184,6 +184,18 @@ The detail route passes its focus state into
 when focused again. Navigation fixes the stack, and focus-driven loading refreshes
 the displayed data; they solve different parts of the return flow.
 
+## Recipe deletion foundation
+
+`deleteRecipe(token, recipeId)` in the recipe API module sends an authenticated
+`DELETE /recipes/{recipeId}` without a body. The backend enforces ownership and
+returns 204 No Content; undefined is expected success rather than a missing-data
+error. `removeRecipe(recipeId)` in the recipe service retrieves stored credentials,
+rejects a missing token, and returns the request promise. Storage and API errors
+propagate so callers can distinguish success from failure.
+
+The service does not navigate or change a screen's recipe state. Confirmation,
+pending/retry feedback, and navigation after deletion remain a separate UI milestone.
+
 ## Shared hooks and derived state
 
 [useAvailableTags](../mobile/src/tags/use-available-tags.ts) owns available tags,
