@@ -1318,3 +1318,21 @@ feedback, and navigation after success remain a separate UI milestone. No new
 Android verification is required for this API/service-only change.
 
 Verification: all 765 mobile tests across 54 suites, TypeScript, and whitespace checks pass.
+
+## Deleting recipes from detail
+
+Delete recipe opens inline confirmation naming the recipe and explaining that its
+personal notes will also be removed. Cancel preserves note input and open editors.
+During confirmation, recipe editing, favorite changes, and note controls disable.
+The confirmation shows Deleting… and disables both buttons while the request runs;
+failure preserves the screen with safe feedback and retry.
+
+Pending note creation, editing, or deletion blocks Edit recipe and Delete recipe.
+A counter keeps these blocked until all overlapping note requests settle. Favorite
+updates remain available during note requests, but also block recipe deletion while
+pending. Success dismisses detail to the library, which refreshes on focus; Back
+does not reopen the deleted recipe. Direct entry follows the same destination.
+
+Android verification is complete and temporary delays are removed. The user reports
+passing tests and TypeScript checks. The focused detail-deletion suite passed all
+14 tests after adding coverage for the Edit recipe lock.

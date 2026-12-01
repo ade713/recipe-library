@@ -184,7 +184,7 @@ The detail route passes its focus state into
 when focused again. Navigation fixes the stack, and focus-driven loading refreshes
 the displayed data; they solve different parts of the return flow.
 
-## Recipe deletion foundation
+## Recipe deletion
 
 `deleteRecipe(token, recipeId)` in the recipe API module sends an authenticated
 `DELETE /recipes/{recipeId}` without a body. The backend enforces ownership and
@@ -193,8 +193,24 @@ error. `removeRecipe(recipeId)` in the recipe service retrieves stored credentia
 rejects a missing token, and returns the request promise. Storage and API errors
 propagate so callers can distinguish success from failure.
 
-The service does not navigate or change a screen's recipe state. Confirmation,
-pending/retry feedback, and navigation after deletion remain a separate UI milestone.
+The service does not navigate or change a screen's recipe state.
+[RecipeDeleteConfirmation](../mobile/src/recipes/recipe-delete-confirmation.tsx)
+identifies the recipe and warns that its personal notes are also deleted. It owns
+pending controls and safe failure/retry feedback. RecipeDetailScreen awaits
+removeRecipe before calling its optional onDeleted callback; without that callback,
+it does not offer deletion. The route uses router.dismissTo("/") after success,
+removing detail from history and handling direct entry. The library reloads on focus.
+
+While confirmation is open, recipe editing, favorite changes, and note controls
+are disabled. Notes stay mounted, preserving input and open note controls after
+cancellation or failure. RecipeNotesSection accepts a disabled prop and reports
+pending mutations through onMutationPendingChange. A counter tracks overlapping
+note requests; each handler increments before its request and decrements in finally,
+while errors propagate to the appropriate form or confirmation.
+
+Pending note mutations block recipe editing and deletion. Favorite updates may run
+alongside note requests because they change independent data; deletion waits for
+both to finish. Pending favorite updates also block opening deletion confirmation.
 
 ## Shared hooks and derived state
 

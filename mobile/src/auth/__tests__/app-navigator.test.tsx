@@ -27,6 +27,7 @@ import RootLayout from "../../../app/_layout";
 const CREATE_ACCOUNT_TEXT = "Create account";
 const CREATE_RECIPE_PATH = "/recipes/new";
 const CREATE_RECIPE_TEXT = "Create recipe route";
+const DELETE_RECIPE_LABEL = "Delete recipe";
 const EMAIL = "test@example.com";
 const EMPTY_TEXT = "";
 const FAVORITE_TEXT = "Favorite";
@@ -106,6 +107,83 @@ const renderRouteNavigation = async (
 };
 
 describe("AppNavigator", () => {
+  it("returns to the refreshed library after deletion without keeping detail in history", async () => {
+    jest.spyOn(session, "restoreSession").mockResolvedValue(makeUserResponse());
+    const listMock = jest.spyOn(recipeService, "loadRecipes").mockResolvedValue({
+      items: [makeRecipeSummary({ id: RECIPE_ID, title: RECIPE_TITLE })],
+    });
+    jest
+      .spyOn(recipeService, "loadRecipe")
+      .mockResolvedValue(makeRecipeDetailResponse({ id: RECIPE_ID, title: RECIPE_TITLE }));
+    const removeMock = jest.spyOn(recipeService, "removeRecipe").mockImplementation(async () => {
+      listMock.mockResolvedValue({ items: [] });
+    });
+
+    const { navigation } = await renderRouteNavigation(INDEX_PATH, {
+      index: RecipeLibraryScreen,
+      detail: RecipeDetailRoute,
+    });
+
+    await screen.findByText(RECIPE_TITLE);
+    await act(async () => {
+      router.push(RECIPE_DETAIL_PATH);
+    });
+    await fireEvent.press(await screen.findByRole("button", { name: DELETE_RECIPE_LABEL }));
+    await fireEvent.press(screen.getByRole("button", { name: DELETE_RECIPE_LABEL }));
+
+    await waitFor(() => expect(navigation.getPathname()).toBe(INDEX_PATH));
+    await waitFor(() => expect(listMock.mock.calls.length).toBeGreaterThan(1));
+    await waitFor(() => expect(screen.queryByText(RECIPE_TITLE)).toBeNull());
+    expect(removeMock).toHaveBeenCalledTimes(1);
+    expect(removeMock).toHaveBeenCalledWith(RECIPE_ID);
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  it("returns directly opened detail to the library after deletion", async () => {
+    jest.spyOn(session, "restoreSession").mockResolvedValue(makeUserResponse());
+    jest
+      .spyOn(recipeService, "loadRecipe")
+      .mockResolvedValue(makeRecipeDetailResponse({ id: RECIPE_ID, title: RECIPE_TITLE }));
+    const removeMock = jest.spyOn(recipeService, "removeRecipe").mockResolvedValue(undefined);
+
+    const { navigation } = await renderRouteNavigation(RECIPE_DETAIL_PATH, { detail: RecipeDetailRoute });
+
+    await fireEvent.press(await screen.findByRole("button", { name: DELETE_RECIPE_LABEL }));
+    await fireEvent.press(screen.getByRole("button", { name: DELETE_RECIPE_LABEL }));
+
+    expect(await screen.findByText(LIBRARY_TEXT)).toBeTruthy();
+    expect(navigation.getPathname()).toBe(INDEX_PATH);
+    expect(removeMock).toHaveBeenCalledWith(RECIPE_ID);
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  it("stays on detail after deletion failure and returns to the library only after retry succeeds", async () => {
+    const deleteRecipeErrorMessage = "Unable to delete recipe. Please try again.";
+
+    jest.spyOn(session, "restoreSession").mockResolvedValue(makeUserResponse());
+    jest
+      .spyOn(recipeService, "loadRecipe")
+      .mockResolvedValue(makeRecipeDetailResponse({ id: RECIPE_ID, title: RECIPE_TITLE }));
+    const removeMock = jest
+      .spyOn(recipeService, "removeRecipe")
+      .mockRejectedValueOnce(new Error(PRIVATE_ERROR_MESSAGE))
+      .mockResolvedValueOnce(undefined);
+
+    const { navigation } = await renderRouteNavigation(RECIPE_DETAIL_PATH, { detail: RecipeDetailRoute });
+
+    await fireEvent.press(await screen.findByRole("button", { name: DELETE_RECIPE_LABEL }));
+    await fireEvent.press(screen.getByRole("button", { name: DELETE_RECIPE_LABEL }));
+
+    expect(await screen.findByText(deleteRecipeErrorMessage)).toBeTruthy();
+    expect(navigation.getPathname()).toBe(RECIPE_DETAIL_PATH);
+    expect(screen.queryByText(PRIVATE_ERROR_MESSAGE)).toBeNull();
+
+    await fireEvent.press(screen.getByRole("button", { name: DELETE_RECIPE_LABEL }));
+    expect(await screen.findByText(LIBRARY_TEXT)).toBeTruthy();
+    expect(navigation.getPathname()).toBe(INDEX_PATH);
+    expect(removeMock).toHaveBeenCalledTimes(2);
+  });
+
   it("replaces the saved import editor with detail and returns directly to the library", async () => {
     const importId = "reviewed-import";
     const importedTitle = "Imported soup";

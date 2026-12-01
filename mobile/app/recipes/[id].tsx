@@ -14,6 +14,9 @@ export default function RecipeDetailRoute() {
       recipeId={id}
       headerHeight={headerHeight}
       isFocused={isFocused}
+      onDeleted={() => {
+        router.dismissTo("/");
+      }}
       onEdit={() => {
         router.push(`/recipes/${id}/edit`);
       }}
