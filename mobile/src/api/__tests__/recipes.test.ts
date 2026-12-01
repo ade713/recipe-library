@@ -3,7 +3,7 @@ import type { RecipeListResponse, RecipeUpdateRequest } from "@/types/recipe";
 
 import * as client from "../client";
 import { ApiError } from "../errors";
-import { createRecipe, getRecipe, listRecipes, setRecipeFavorite, updateRecipe } from "../recipes";
+import { createRecipe, deleteRecipe, getRecipe, listRecipes, setRecipeFavorite, updateRecipe } from "../recipes";
 
 const ACCESS_TOKEN = "test-access-token";
 const BASE_SERVINGS = "4";
@@ -15,6 +15,30 @@ const RECIPE_LIST_ERROR_MESSAGE = "Expected a recipe list response";
 const RECIPE_TITLE = "Chicken Wings";
 const RECIPES_PATH = "/recipes";
 const TIME_MINUTES = 35;
+
+describe("deleteRecipe", () => {
+  it("deletes the specific recipe with authorization and accepts no content", async () => {
+    const requestMock = jest.spyOn(client, "apiFetch").mockResolvedValue(undefined);
+
+    await expect(deleteRecipe(ACCESS_TOKEN, RECIPE_ID)).resolves.toBeUndefined();
+    expect(requestMock).toHaveBeenCalledTimes(1);
+    expect(requestMock).toHaveBeenCalledWith(`${RECIPES_PATH}/${RECIPE_ID}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${ACCESS_TOKEN}` },
+    });
+  });
+
+  it.each([
+    { label: "unauthorized", error: new ApiError(401) },
+    { label: "unavailable recipe", error: new ApiError(404) },
+    { label: "server failure", error: new ApiError(500) },
+    { label: "network failure", error: new Error(NETWORK_ERROR_MESSAGE) },
+  ])("propagates deletion failures unchanged: $label", async ({ error }) => {
+    jest.spyOn(client, "apiFetch").mockRejectedValue(error);
+
+    await expect(deleteRecipe(ACCESS_TOKEN, RECIPE_ID)).rejects.toBe(error);
+  });
+});
 
 describe("listRecipes", () => {
   it("returns recipes using the supplied access token", async () => {

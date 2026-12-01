@@ -126,3 +126,13 @@ export async function updateRecipe(
 
   return response;
 }
+
+/** Delete a recipe using the supplied access token. */
+export async function deleteRecipe(token: string, recipeId: string): Promise<void> {
+  await apiFetch<void>(`${RECIPES_PATH}/${recipeId}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
