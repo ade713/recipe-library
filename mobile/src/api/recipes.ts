@@ -38,34 +38,34 @@ export async function listRecipes(token: string, options: ListRecipesOptions = {
   const queryString = params.toString();
   const fetchUrl = queryString.length > 0 ? `${RECIPES_PATH}?${queryString}` : RECIPES_PATH;
 
-  const result = await apiFetch<RecipeListResponse>(fetchUrl, {
+  const response = await apiFetch<RecipeListResponse>(fetchUrl, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${token}`,
     },
   });
 
-  if (result === undefined) {
+  if (response === undefined) {
     throw new Error(RECIPE_LIST_ERROR_MESSAGE);
   }
 
-  return result;
+  return response;
 }
 
 /** Fetch the authenticated user's recipe detail. */
 export async function getRecipe(token: string, recipeId: string): Promise<RecipeDetailResponse> {
-  const result = await apiFetch<RecipeDetailResponse>(`${RECIPES_PATH}/${recipeId}`, {
+  const response = await apiFetch<RecipeDetailResponse>(`${RECIPES_PATH}/${recipeId}`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${token}`,
     },
   });
 
-  if (result === undefined) {
+  if (response === undefined) {
     throw new Error(RECIPE_DETAIL_ERROR_MESSAGE);
   }
 
-  return result;
+  return response;
 }
 
 /** Set the favorite status of a recipe. */
@@ -74,7 +74,7 @@ export async function setRecipeFavorite(
   recipeId: string,
   isFavorite: boolean,
 ): Promise<RecipeDetailResponse> {
-  const result = await apiFetch<RecipeDetailResponse>(`${RECIPES_PATH}/${recipeId}`, {
+  const response = await apiFetch<RecipeDetailResponse>(`${RECIPES_PATH}/${recipeId}`, {
     method: "PATCH",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -82,16 +82,16 @@ export async function setRecipeFavorite(
     body: JSON.stringify({ is_favorite: isFavorite }),
   });
 
-  if (result === undefined) {
+  if (response === undefined) {
     throw new Error(RECIPE_DETAIL_ERROR_MESSAGE);
   }
 
-  return result;
+  return response;
 }
 
 /** Create a recipe for the authenticated user */
 export async function createRecipe(token: string, payload: RecipeCreateRequest): Promise<RecipeDetailResponse> {
-  const result = await apiFetch<RecipeDetailResponse>(RECIPES_PATH, {
+  const response = await apiFetch<RecipeDetailResponse>(RECIPES_PATH, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -99,11 +99,11 @@ export async function createRecipe(token: string, payload: RecipeCreateRequest):
     body: JSON.stringify(payload),
   });
 
-  if (result === undefined) {
+  if (response === undefined) {
     throw new Error(RECIPE_DETAIL_ERROR_MESSAGE);
   }
 
-  return result;
+  return response;
 }
 
 /** Update the supplied fields of an authenticated user's recipe. */
@@ -112,7 +112,7 @@ export async function updateRecipe(
   recipeId: string,
   payload: RecipeUpdateRequest,
 ): Promise<RecipeDetailResponse> {
-  const result = await apiFetch<RecipeDetailResponse>(`${RECIPES_PATH}/${recipeId}`, {
+  const response = await apiFetch<RecipeDetailResponse>(`${RECIPES_PATH}/${recipeId}`, {
     method: "PATCH",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -120,9 +120,19 @@ export async function updateRecipe(
     body: JSON.stringify(payload),
   });
 
-  if (result === undefined) {
+  if (response === undefined) {
     throw new Error(RECIPE_DETAIL_ERROR_MESSAGE);
   }
 
-  return result;
+  return response;
+}
+
+/** Delete a recipe using the supplied access token. */
+export async function deleteRecipe(token: string, recipeId: string): Promise<void> {
+  await apiFetch<void>(`${RECIPES_PATH}/${recipeId}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
 }

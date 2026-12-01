@@ -1,7 +1,14 @@
 import { makeRecipeDetailResponse, makeRecipeSummary } from "@/test/fixtures/recipes";
 import type { RecipeListResponse, RecipeUpdateRequest } from "@/types/recipe";
 
-import { loadRecipe, loadRecipes, saveRecipe, saveRecipeChanges, updateRecipeFavorite } from "../recipe-service";
+import {
+  loadRecipe,
+  loadRecipes,
+  removeRecipe,
+  saveRecipe,
+  saveRecipeChanges,
+  updateRecipeFavorite,
+} from "../recipe-service";
 import { ApiError } from "../../api/errors";
 import * as recipesApi from "../../api/recipes";
 import * as tokenStorage from "../../auth/token-storage";
@@ -19,6 +26,48 @@ const makeRecipeListResponse = (): RecipeListResponse => {
     items: [],
   };
 };
+
+describe("removeRecipe", () => {
+  it("deletes the requested recipe with stored credentials and resolves without a value", async () => {
+    const tokenMock = jest.spyOn(tokenStorage, "getAccessToken").mockResolvedValue(ACCESS_TOKEN);
+    const requestMock = jest.spyOn(recipesApi, "deleteRecipe").mockResolvedValue(undefined);
+
+    await expect(removeRecipe(RECIPE_ID)).resolves.toBeUndefined();
+    expect(tokenMock).toHaveBeenCalledTimes(1);
+    expect(requestMock).toHaveBeenCalledTimes(1);
+    expect(requestMock).toHaveBeenCalledWith(ACCESS_TOKEN, RECIPE_ID);
+  });
+
+  it("rejects missing credentials without deleting a recipe", async () => {
+    jest.spyOn(tokenStorage, "getAccessToken").mockResolvedValue(null);
+    const requestMock = jest.spyOn(recipesApi, "deleteRecipe");
+
+    await expect(removeRecipe(RECIPE_ID)).rejects.toThrow(TOKEN_ERROR_MESSAGE);
+    expect(requestMock).not.toHaveBeenCalled();
+  });
+
+  it("propagates storage failure without deleting a recipe", async () => {
+    const error = new Error(STORAGE_ERROR_MESSAGE);
+
+    jest.spyOn(tokenStorage, "getAccessToken").mockRejectedValue(error);
+    const requestMock = jest.spyOn(recipesApi, "deleteRecipe");
+
+    await expect(removeRecipe(RECIPE_ID)).rejects.toBe(error);
+    expect(requestMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { label: "unauthorized", error: new ApiError(401) },
+    { label: "unavailable recipe", error: new ApiError(404) },
+    { label: "server failure", error: new ApiError(500) },
+    { label: "network failure", error: new Error(NETWORK_ERROR_MESSAGE) },
+  ])("propagates deletion failures unchanged: $label", async ({ error }) => {
+    jest.spyOn(tokenStorage, "getAccessToken").mockResolvedValue(ACCESS_TOKEN);
+    jest.spyOn(recipesApi, "deleteRecipe").mockRejectedValue(error);
+
+    await expect(removeRecipe(RECIPE_ID)).rejects.toBe(error);
+  });
+});
 
 describe("loadRecipes", () => {
   it("loads recipes using the stored access token", async () => {

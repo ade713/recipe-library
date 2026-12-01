@@ -1812,3 +1812,25 @@ Learned:
 - Awaiting success before filtering keeps notes visible when deletion fails.
 
 Verification: all 753 mobile tests across 54 suites, TypeScript, and whitespace checks pass.
+
+## Mobile Recipe-Deletion Foundation — 2026-11-30
+
+Built:
+
+- Added deleteRecipe for authenticated DELETE with no-content success.
+- Added removeRecipe to retrieve stored credentials and return the deletion promise.
+- Covered routing, authorization, missing tokens, storage failures, and API/network failures.
+- Standardized recipe API response variable names in a separate cleanup commit.
+
+Learned:
+
+- Undefined is expected for a 204 response, rather than a universal success indicator.
+- The backend verifies ownership using the authenticated user and recipe ID.
+- Returning a promise propagates rejection without an explicit await.
+- Deletion services remain independent of navigation; the UI decides what follows success.
+
+Next:
+
+- Add recipe deletion confirmation and navigation in a separate UI milestone.
+
+Verification: all 765 mobile tests across 54 suites, TypeScript, and whitespace checks pass.

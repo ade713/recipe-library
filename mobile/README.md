@@ -1303,3 +1303,18 @@ creation-input preservation, blocked actions, pending/failure/retry behavior, an
 long-note layout. Temporary failure/delay code was removed.
 
 Verification: all 753 mobile tests across 54 suites, TypeScript, and whitespace checks pass.
+
+## Recipe-deletion API and service
+
+`deleteRecipe(token, recipeId)` sends DELETE to `/recipes/{recipeId}` with bearer
+authorization and no request body. HTTP 204 resolves without a value.
+`removeRecipe(recipeId)` retrieves stored credentials, rejects null before making
+a request, and returns the deletion promise. Storage and request failures propagate.
+The backend enforces recipe ownership; the service has no navigation responsibility.
+
+Tests cover the specific recipe path, authorization, no-content success, missing
+credentials, storage errors, and API/network failures. Confirmation, pending/error
+feedback, and navigation after success remain a separate UI milestone. No new
+Android verification is required for this API/service-only change.
+
+Verification: all 765 mobile tests across 54 suites, TypeScript, and whitespace checks pass.
