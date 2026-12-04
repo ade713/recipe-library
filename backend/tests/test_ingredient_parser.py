@@ -35,6 +35,29 @@ from app.services.ingredient_parser import parse_ingredient_line
         "٢ cups flour",
         "² cups flour",
         "0.5 scoops flour",
+        "1/0 cup flour",
+        "0/0 cup flour",
+        "0/2 cup flour",
+        "-1/2 cup flour",
+        "1/-2 cup flour",
+        "1//2 cup flour",
+        "1/2/3 cup flour",
+        "1/ cup flour",
+        "/2 cup flour",
+        "1.5/2 cup flour",
+        "1/2.5 cup flour",
+        "١/٢ cup flour",
+        "1/2 scoop flour",
+        "1 1/0 cups flour",
+        "1 0/2 cups flour",
+        "1 2/2 cups flour",
+        "1 3/2 cups flour",
+        "0 1/2 cups flour",
+        "-1 1/2 cups flour",
+        "1.5 1/2 cups flour",
+        "1 -1/2 cups flour",
+        "1 1/2 cups",
+        "1 1/2 scoops flour",
     ],
 )
 def test_preserves_unsupported_text_without_guessing_fields(line: str) -> None:
@@ -88,6 +111,53 @@ def test_parses_whole_quantity_with_known_unit(
     ],
 )
 def test_parses_decimal_quantity_without_losing_original_notation(
+    line: str, quantity_text: str, expected_quantity: Decimal, unit: str, name: str
+) -> None:
+    result = parse_ingredient_line(line)
+
+    assert result.original_text == line
+    assert result.quantity == expected_quantity
+    assert result.quantity_text == quantity_text
+    assert result.unit == unit
+    assert result.name == name
+    assert result.preparation_note is None
+    assert result.parse_status == "parsed"
+
+
+@pytest.mark.parametrize(
+    ("line", "quantity_text", "expected_quantity", "unit", "name"),
+    [
+        ("1/2 cup rice", "1/2", Decimal("0.5"), "cup", "rice"),
+        ("3/4 cups flour", "3/4", Decimal("0.75"), "cup", "flour"),
+        ("1/8 tsp salt", "1/8", Decimal("0.125"), "tsp", "salt"),
+        ("3/2 tablespoons olive oil", "3/2", Decimal("1.5"), "tbsp", "olive oil"),
+        ("  2/4 CUP Brown Rice  ", "2/4", Decimal("0.5"), "cup", "Brown Rice"),
+    ],
+)
+def test_parses_fraction_quantity_without_losing_original_notation(
+    line: str, quantity_text: str, expected_quantity: Decimal, unit: str, name: str
+) -> None:
+    result = parse_ingredient_line(line)
+
+    assert result.original_text == line
+    assert result.quantity == expected_quantity
+    assert result.quantity_text == quantity_text
+    assert result.unit == unit
+    assert result.name == name
+    assert result.preparation_note is None
+    assert result.parse_status == "parsed"
+
+
+@pytest.mark.parametrize(
+    ("line", "quantity_text", "expected_quantity", "unit", "name"),
+    [
+        ("1 1/2 cups flour", "1 1/2", Decimal("1.5"), "cup", "flour"),
+        ("2 3/4 tablespoons olive oil", "2 3/4", Decimal("2.75"), "tbsp", "olive oil"),
+        ("1 1/8 tsp salt", "1 1/8", Decimal("1.125"), "tsp", "salt"),
+        ("  2 2/4 CUPS Brown Rice  ", "2 2/4", Decimal("2.5"), "cup", "Brown Rice"),
+    ],
+)
+def test_parses_mixed_quantity_without_losing_original_notation(
     line: str, quantity_text: str, expected_quantity: Decimal, unit: str, name: str
 ) -> None:
     result = parse_ingredient_line(line)
