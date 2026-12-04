@@ -65,3 +65,20 @@ DELETE /api/v1/recipes/{recipe_id}
 ```
 
 Recipe, note, and tag endpoints require JWT bearer authentication. Database queries are scoped to the authenticated user's ownership.
+
+## Ingredient parser foundation
+
+`app/services/ingredient_parser.py` parses supported positive quantities with cup,
+tablespoon, or teaspoon units into an immutable result. It accepts whole numbers,
+decimals, fractions, and mixed numbers, preserves original text, and falls back to
+unparsed fields for unsupported formats. It is not connected to recipe requests,
+import normalization, or scaling yet. See the [backend overview](../docs/BACKEND_OVERVIEW.md#ingredient-parsing-foundation)
+for data flow and precision limitations.
+
+Run focused checks from `backend`:
+
+```bash
+.venv/bin/pytest tests/test_ingredient_parser.py -q
+.venv/bin/ruff check app/services/ingredient_parser.py tests/test_ingredient_parser.py
+.venv/bin/mypy app/services/ingredient_parser.py
+```
