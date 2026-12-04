@@ -304,10 +304,41 @@ with the route retaining the transaction boundary. Website extraction issues
 belong in parsing/normalization; network restrictions belong in safe fetching and
 transport rather than individual routes.
 
+## Ingredient parsing foundation
+
+[ingredient_parser.py](../backend/app/services/ingredient_parser.py) provides a pure
+`parse_ingredient_line` service returning an immutable `ParsedIngredient` dataclass.
+It has no database or HTTP dependencies and does not modify the supplied text.
+
+The supported grammar is a positive quantity, a recognized unit, and a nonempty
+ingredient name. Quantities may be whole numbers, decimals (including `.5`), ASCII
+fractions, or mixed numbers such as `1 1/2`. Mixed numbers require a positive whole
+part and a proper fractional part. Cup, tablespoon, and teaspoon aliases normalize
+to `cup`, `tbsp`, and `tsp`. Multiword names retain their case. Successful results
+use `parsed`; unsupported formats return `unparsed` with empty structured fields.
+Preparation is not extracted yet and remains part of the name when present.
+
+`original_text` preserves the complete input. `quantity_text` retains numeric
+notation, including unreduced fractions; mixed-number tokens are joined with a
+single space. Numeric quantities use Decimal directly, without intermediate floats.
+Repeating fractions use the active Decimal context's precision; this does not yet
+define database rounding or cooking-view display precision. The database quantity
+column has three decimal places, so integration must explicitly account for that.
+
+The internal fraction helper returns None for invalid/nonpositive fractions rather
+than raising for expected unsupported input. The caller enforces the stricter
+mixed-number rule. Existing behavior tests cover both paths through the public parser.
+
+This service is not wired into import normalization, manual create/edit, persistence,
+or the existing leading-quantity scaler. Imported ingredients still default to
+unparsed fields. Unitless ingredients, additional units, preparation extraction,
+and end-to-end scaling remain separate work.
+
 ## Known limitations and planned boundaries
 
-- Structured ingredient parsing and integration with cooking-view scaling remain
-  follow-up work. The leading-quantity scaler is not a complete ingredient parser.
+- Ingredient parsing currently supports only the grammar described above. Import
+  integration and cooking-view scaling remain follow-up work; the existing
+  leading-quantity scaler operates independently.
 - Authentication issues expiring access tokens without a refresh-token workflow.
   Logout does not revoke an issued token, so client deletion is not server revocation.
 - Import previews depend on external page accessibility and supported recipe data.

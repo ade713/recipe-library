@@ -1857,3 +1857,26 @@ Learned:
 
 Verification: the user reports tests green and TypeScript clear. All 14 focused
 detail-deletion tests passed after extending Edit recipe coverage. Android verified.
+
+## Ingredient Parser Foundation — 2026-12-03
+
+Built:
+
+- Added a pure parser with immutable results and safe unparsed fallback.
+- Parsed positive whole, decimal, fraction, and mixed quantities with recognized units.
+- Preserved original ingredient text and numeric notation; normalized unit aliases.
+- Extracted shared fraction validation/conversion while keeping mixed-number rules in the caller.
+- Covered malformed quantities, zero denominators, incomplete lines, and unknown units.
+
+Learned:
+
+- Dataclasses generate initializers; frozen instances prevent field reassignment.
+- maxsplit preserves multiword names in the remaining text.
+- Regex fullmatch validates a complete token; format checks precede Decimal conversion.
+- Decimal avoids introducing float conversion errors, though repeating fractions still require rounding.
+- None represents expected unsupported input without interrupting processing.
+- A separate optional result variable lets mypy narrow the final quantity to Decimal.
+
+Verification: 73 parser cases and 292 full backend tests pass. Ruff and targeted
+mypy pass. This pure service changes no app flow and requires no Android check.
+Import integration, broader parsing, and cooking-view scaling remain follow-ups.

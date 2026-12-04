@@ -114,9 +114,11 @@ Before beginning this phase, complete cleanup PRs 1–5, 6A, and 6B in the [Back
 
 ## Deferred ingredient parsing: before private MVP release
 
-Structured ingredient parsing remains planned functionality and does not block starting mobile development. Imports currently preserve ingredient text and default to `unparsed`; the unused standalone parser stub was removed during cleanup.
+A pure ingredient parser foundation now supports whole, decimal, fraction, and mixed quantities with recognized cup/tablespoon/teaspoon units. It preserves original text and returns unparsed results for unsupported formats. Imports still default to `unparsed` because integration has not started.
 
-- Parse quantity, unit, name, and preparation conservatively during import normalization.
+- Extend unit coverage and handle unitless ingredients and preparation conservatively.
+- Integrate structured parsing with import normalization.
+- Define precision across repeating fractions, the three-decimal-place database column, and scaled display.
 - Preserve original ingredient text and mark parsing confidence.
 - Connect confidently parsed quantities to 1x/2x/3x cooking-view scaling.
 - Leave unclear ingredients unchanged and test the complete import-to-scaling flow.
