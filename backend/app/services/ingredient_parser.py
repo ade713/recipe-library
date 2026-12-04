@@ -77,12 +77,14 @@ def parse_ingredient_line(line: str) -> ParsedIngredient:
     else:
         quantity_text, unit, name = parts
 
-        quantity = _parse_fraction_quantity(quantity_text)
-        if quantity is None:
+        parsed_fraction = _parse_fraction_quantity(quantity_text)
+        if parsed_fraction is None:
             if re.fullmatch(r"[0-9]*\.?[0-9]+", quantity_text) is None:
                 return ParsedIngredient(original_text=line)
 
             quantity = Decimal(quantity_text)
+        else:
+            quantity = parsed_fraction
 
     if quantity <= 0:
         return ParsedIngredient(original_text=line)
