@@ -1899,3 +1899,21 @@ Learned:
 Verification: all 105 parser tests, Ruff, targeted mypy, and whitespace checks pass.
 This pure parser change does not require Android verification. Import integration
 and broader ingredient parsing remain separate work.
+
+## Ingredient Preparation Notes — 2026-12-05
+
+Built:
+
+- Split supported ingredient lines into name and preparation note at the first comma.
+- Trimmed both fields separately while preserving original text and subsequent commas.
+- Used None for absent/blank notes and returned an unparsed result for an empty name.
+- Covered whole, decimal, fraction, and mixed quantities with preparation notes.
+
+Learned:
+
+- maxsplit=1 preserves additional commas inside the preparation note.
+- The first-comma rule is an explicit convention, not semantic understanding of ingredient names.
+- A valid quantity and unit cannot compensate for a missing ingredient name.
+
+Verification: all 115 parser tests, Ruff, targeted mypy, and whitespace checks pass.
+No Android verification is required because the parser is not integrated into app flows yet.

@@ -334,7 +334,13 @@ quantities such as `250g`. Fluid ounces must not be treated as mass ounces.
 
 Multiword names retain their case. Successful results
 use `parsed`; unsupported formats return `unparsed` with empty structured fields.
-Preparation is not extracted yet and remains part of the name when present.
+After quantity and unit validation, the parser splits the remaining text at the
+first comma into ingredient name and preparation note, trimming each separately.
+For example, `2 cups carrots, finely chopped` yields name `carrots` and preparation
+note `finely chopped`. Later commas stay in the note. An absent or blank note
+becomes None; an empty name makes the whole result unparsed. This is a delimiter
+convention, not semantic interpretation: names containing commas are also split,
+and preparation without a comma remains part of the name. Original text is unchanged.
 
 `original_text` preserves the complete input. `quantity_text` retains numeric
 notation, including unreduced fractions; mixed-number tokens are joined with a
@@ -349,7 +355,7 @@ mixed-number rule. Existing behavior tests cover both paths through the public p
 
 This service is not wired into import normalization, manual create/edit, persistence,
 or the existing leading-quantity scaler. Imported ingredients still default to
-unparsed fields. Unitless ingredients, additional units, preparation extraction,
+unparsed fields. Unitless ingredients, additional units, broader preparation parsing,
 and end-to-end scaling remain separate work.
 
 ## Known limitations and planned boundaries
