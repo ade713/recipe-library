@@ -58,6 +58,9 @@ from app.services.ingredient_parser import parse_ingredient_line
         "1 -1/2 cups flour",
         "1 1/2 cups",
         "1 1/2 scoops flour",
+        "2 fl oz milk",
+        "2 fluid ounces milk",
+        "250g flour",
     ],
 )
 def test_preserves_unsupported_text_without_guessing_fields(line: str) -> None:
@@ -108,6 +111,7 @@ def test_parses_whole_quantity_with_known_unit(
         (".5 tablespoon olive oil", ".5", Decimal("0.5"), "tbsp", "olive oil"),
         ("2.00 cups rice", "2.00", Decimal("2"), "cup", "rice"),
         ("  0.1 CUPS Brown Rice  ", "0.1", Decimal("0.1"), "cup", "Brown Rice"),
+        ("0.5 kilograms potatoes", "0.5", Decimal("0.5"), "kg", "potatoes"),
     ],
 )
 def test_parses_decimal_quantity_without_losing_original_notation(
@@ -132,6 +136,7 @@ def test_parses_decimal_quantity_without_losing_original_notation(
         ("1/8 tsp salt", "1/8", Decimal("0.125"), "tsp", "salt"),
         ("3/2 tablespoons olive oil", "3/2", Decimal("1.5"), "tbsp", "olive oil"),
         ("  2/4 CUP Brown Rice  ", "2/4", Decimal("0.5"), "cup", "Brown Rice"),
+        ("1/2 lb butter", "1/2", Decimal("0.5"), "lb", "butter"),
     ],
 )
 def test_parses_fraction_quantity_without_losing_original_notation(
@@ -155,6 +160,7 @@ def test_parses_fraction_quantity_without_losing_original_notation(
         ("2 3/4 tablespoons olive oil", "2 3/4", Decimal("2.75"), "tbsp", "olive oil"),
         ("1 1/8 tsp salt", "1 1/8", Decimal("1.125"), "tsp", "salt"),
         ("  2 2/4 CUPS Brown Rice  ", "2 2/4", Decimal("2.5"), "cup", "Brown Rice"),
+        ("1 1/2 liters vegetable stock", "1 1/2", Decimal("1.5"), "l", "vegetable stock"),
     ],
 )
 def test_parses_mixed_quantity_without_losing_original_notation(
@@ -167,5 +173,52 @@ def test_parses_mixed_quantity_without_losing_original_notation(
     assert result.quantity_text == quantity_text
     assert result.unit == unit
     assert result.name == name
+    assert result.preparation_note is None
+    assert result.parse_status == "parsed"
+
+
+@pytest.mark.parametrize(
+    ("alias", "expected_unit"),
+    [
+        ("g", "g"),
+        ("gram", "g"),
+        ("grams", "g"),
+        ("kg", "kg"),
+        ("kilogram", "kg"),
+        ("kilograms", "kg"),
+        ("oz", "oz"),
+        ("ounce", "oz"),
+        ("ounces", "oz"),
+        ("lb", "lb"),
+        ("lbs", "lb"),
+        ("pound", "lb"),
+        ("pounds", "lb"),
+        ("ml", "ml"),
+        ("milliliter", "ml"),
+        ("milliliters", "ml"),
+        ("millilitre", "ml"),
+        ("millilitres", "ml"),
+        ("l", "l"),
+        ("liter", "l"),
+        ("liters", "l"),
+        ("litre", "l"),
+        ("litres", "l"),
+        ("KG", "kg"),
+        ("mL", "ml"),
+        ("L", "l"),
+    ],
+)
+def test_normalizes_mass_and_volume_units_without_converting_quantity(
+    alias: str, expected_unit: str
+) -> None:
+    line = f"2 {alias} ingredient name"
+
+    result = parse_ingredient_line(line)
+
+    assert result.original_text == line
+    assert result.quantity == Decimal("2")
+    assert result.quantity_text == "2"
+    assert result.unit == expected_unit
+    assert result.name == "ingredient name"
     assert result.preparation_note is None
     assert result.parse_status == "parsed"

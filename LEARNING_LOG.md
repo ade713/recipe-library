@@ -1880,3 +1880,22 @@ Learned:
 Verification: 73 parser cases and 292 full backend tests pass. Ruff and targeted
 mypy pass. This pure service changes no app flow and requires no Android check.
 Import integration, broader parsing, and cooking-view scaling remain follow-ups.
+
+## Ingredient Unit Coverage — 2026-12-04
+
+Built:
+
+- Extended the existing alias map with grams, kilograms, ounces, pounds, milliliters, and liters.
+- Covered singular/plural spellings, abbreviations, liter/litre variants, and case-insensitive matching.
+- Verified unchanged quantities across decimal, fraction, and mixed-number examples.
+- Kept fluid ounces and attached quantity/unit tokens unparsed.
+
+Learned:
+
+- Unit normalization gives equivalent names a consistent label without converting quantities.
+- Fluid ounces measure volume; ounces in this parser represent mass and are not interchangeable.
+- A data-only alias extension can reuse the existing parsing and fallback logic.
+
+Verification: all 105 parser tests, Ruff, targeted mypy, and whitespace checks pass.
+This pure parser change does not require Android verification. Import integration
+and broader ingredient parsing remain separate work.
