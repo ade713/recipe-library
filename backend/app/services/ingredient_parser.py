@@ -116,11 +116,21 @@ def parse_ingredient_line(line: str) -> ParsedIngredient:
     if canonical_unit is None:
         return ParsedIngredient(original_text=line)
 
+    name_parts = name.split(",", maxsplit=1)
+    name = name_parts[0].strip()
+    if not name:
+        return ParsedIngredient(original_text=line)
+
+    preparation_note = name_parts[1].strip() if len(name_parts) > 1 else None
+    if preparation_note == "":
+        preparation_note = None
+
     return ParsedIngredient(
         original_text=line,
         quantity=quantity,
         quantity_text=quantity_text,
         unit=canonical_unit,
-        name=name.strip(),
+        name=name,
+        preparation_note=preparation_note,
         parse_status="parsed",
     )
