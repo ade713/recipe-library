@@ -114,7 +114,7 @@ Before beginning this phase, complete cleanup PRs 1–5, 6A, and 6B in the [Back
 
 ## Deferred ingredient parsing: before private MVP release
 
-A pure ingredient parser foundation now supports whole, decimal, fraction, and mixed quantities with recognized cup/tablespoon/teaspoon units. It preserves original text and returns unparsed results for unsupported formats. Imports still default to `unparsed` because integration has not started.
+A pure ingredient parser foundation now supports whole, decimal, fraction, and mixed quantities with recognized cup/tablespoon/teaspoon units plus grams, kilograms, ounces, pounds, milliliters, and liters. Unit normalization does not convert quantities. It preserves original text and returns unparsed results for unsupported formats. Imports still default to `unparsed` because integration has not started.
 
 - Extend unit coverage and handle unitless ingredients and preparation conservatively.
 - Integrate structured parsing with import normalization.

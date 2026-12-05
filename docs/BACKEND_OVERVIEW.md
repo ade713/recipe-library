@@ -313,8 +313,26 @@ It has no database or HTTP dependencies and does not modify the supplied text.
 The supported grammar is a positive quantity, a recognized unit, and a nonempty
 ingredient name. Quantities may be whole numbers, decimals (including `.5`), ASCII
 fractions, or mixed numbers such as `1 1/2`. Mixed numbers require a positive whole
-part and a proper fractional part. Cup, tablespoon, and teaspoon aliases normalize
-to `cup`, `tbsp`, and `tsp`. Multiword names retain their case. Successful results
+part and a proper fractional part. Supported unit aliases normalize as follows:
+
+| Unit family | Canonical unit | Accepted spellings |
+| --- | --- | --- |
+| Cup | `cup` | cup, cups |
+| Tablespoon | `tbsp` | tbsp, tablespoon, tablespoons |
+| Teaspoon | `tsp` | tsp, teaspoon, teaspoons |
+| Gram | `g` | g, gram, grams |
+| Kilogram | `kg` | kg, kilogram, kilograms |
+| Ounce (mass) | `oz` | oz, ounce, ounces |
+| Pound | `lb` | lb, lbs, pound, pounds |
+| Milliliter | `ml` | ml, milliliter(s), millilitre(s) |
+| Liter | `l` | l, liter(s), litre(s) |
+
+Unit matching is case-insensitive. Normalization changes the unit label, not the
+quantity: `0.5 kilograms` remains `0.5 kg`. There is no mass/volume conversion.
+Multiword units such as `fl oz` and `fluid ounces` remain unsupported, as do attached
+quantities such as `250g`. Fluid ounces must not be treated as mass ounces.
+
+Multiword names retain their case. Successful results
 use `parsed`; unsupported formats return `unparsed` with empty structured fields.
 Preparation is not extracted yet and remains part of the name when present.
 

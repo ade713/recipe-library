@@ -69,7 +69,10 @@ Recipe, note, and tag endpoints require JWT bearer authentication. Database quer
 ## Ingredient parser foundation
 
 `app/services/ingredient_parser.py` parses supported positive quantities with cup,
-tablespoon, or teaspoon units into an immutable result. It accepts whole numbers,
+tablespoon, teaspoon, gram, kilogram, ounce, pound, milliliter, and liter units into
+an immutable result. Unit aliases normalize without converting quantities; matching
+is case-insensitive and accepts liter/litre spellings. Fluid ounces and attached
+units such as `250g` remain unsupported. It accepts whole numbers,
 decimals, fractions, and mixed numbers, preserves original text, and falls back to
 unparsed fields for unsupported formats. It is not connected to recipe requests,
 import normalization, or scaling yet. See the [backend overview](../docs/BACKEND_OVERVIEW.md#ingredient-parsing-foundation)
