@@ -74,7 +74,10 @@ an immutable result. Unit aliases normalize without converting quantities; match
 is case-insensitive and accepts liter/litre spellings. Fluid ounces and attached
 units such as `250g` remain unsupported. It accepts whole numbers,
 decimals, fractions, and mixed numbers, preserves original text, and falls back to
-unparsed fields for unsupported formats. It is not connected to recipe requests,
+unparsed fields for unsupported formats. The first comma after the unit separates
+the ingredient name from its preparation note; later commas remain in the note.
+Blank notes become None, while blank names leave the entire line unparsed.
+This delimiter rule does not interpret preparation wording. It is not connected to recipe requests,
 import normalization, or scaling yet. See the [backend overview](../docs/BACKEND_OVERVIEW.md#ingredient-parsing-foundation)
 for data flow and precision limitations.
 

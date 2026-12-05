@@ -61,6 +61,10 @@ from app.services.ingredient_parser import parse_ingredient_line
         "2 fl oz milk",
         "2 fluid ounces milk",
         "250g flour",
+        "2 cups , finely chopped",
+        "2 cups ,",
+        "2 scoops carrots, chopped",
+        "carrots, chopped",
     ],
 )
 def test_preserves_unsupported_text_without_guessing_fields(line: str) -> None:
@@ -221,4 +225,48 @@ def test_normalizes_mass_and_volume_units_without_converting_quantity(
     assert result.unit == expected_unit
     assert result.name == "ingredient name"
     assert result.preparation_note is None
+    assert result.parse_status == "parsed"
+
+
+@pytest.mark.parametrize(
+    ("line", "quantity_text", "quantity", "unit", "name", "preparation_note"),
+    [
+        ("2 cups carrots, finely chopped", "2", Decimal("2"), "cup", "carrots", "finely chopped"),
+        (
+            "1/2 lb butter, melted, then cooled",
+            "1/2",
+            Decimal("0.5"),
+            "lb",
+            "butter",
+            "melted, then cooled",
+        ),
+        (
+            "  1 1/2 CUPS Brown Rice ,  rinsed well  ",
+            "1 1/2",
+            Decimal("1.5"),
+            "cup",
+            "Brown Rice",
+            "rinsed well",
+        ),
+        ("0.5 kg potatoes, peeled", "0.5", Decimal("0.5"), "kg", "potatoes", "peeled"),
+        ("2 cups carrots,", "2", Decimal("2"), "cup", "carrots", None),
+        ("2 cups carrots,   ", "2", Decimal("2"), "cup", "carrots", None),
+    ],
+)
+def test_extracts_preparation_after_first_comma(
+    line: str,
+    quantity_text: str,
+    quantity: Decimal,
+    unit: str,
+    name: str,
+    preparation_note: str | None,
+) -> None:
+    result = parse_ingredient_line(line)
+
+    assert result.original_text == line
+    assert result.quantity == quantity
+    assert result.quantity_text == quantity_text
+    assert result.unit == unit
+    assert result.name == name
+    assert result.preparation_note == preparation_note
     assert result.parse_status == "parsed"
