@@ -6,6 +6,10 @@ from decimal import Decimal
 
 from app.types import DEFAULT_INGREDIENT_PARSE_STATUS, IngredientParseStatus
 
+COUNTABLE_INGREDIENT_NAMES: frozenset[str] = frozenset(
+    ["egg", "eggs", "onion", "onions", "lemon", "lemons"]
+)
+
 UNIT_ALIASES: dict[str, str] = {
     "cup": "cup",
     "cups": "cup",
@@ -70,6 +74,40 @@ def _parse_fraction_quantity(text: str) -> Decimal | None:
 
 def parse_ingredient_line(line: str) -> ParsedIngredient:
     """Return extracted fields, or an unparsed result when confidence is insufficient."""
+
+    parts = line.split(maxsplit=1)
+    if len(parts) < 2:
+        return ParsedIngredient(original_text=line)
+
+    quantity_text, remaining_text = parts
+    text_parts = remaining_text.split(",", maxsplit=1)
+    countable_name = text_parts[0].strip()
+    if len(text_parts) > 1:
+        preparation_note = text_parts[1].strip()
+    else:
+        preparation_note = None
+
+    if preparation_note == "":
+        preparation_note = None
+
+    if countable_name.lower() in COUNTABLE_INGREDIENT_NAMES:
+        whole_match = re.fullmatch(r"[0-9]+", parts[0])
+        if whole_match is None:
+            return ParsedIngredient(original_text=line)
+
+        quantity = Decimal(quantity_text)
+        if quantity <= 0:
+            return ParsedIngredient(original_text=line)
+
+        return ParsedIngredient(
+            original_text=line,
+            quantity=quantity,
+            quantity_text=quantity_text,
+            unit=None,
+            name=countable_name,
+            preparation_note=preparation_note,
+            parse_status="parsed",
+        )
 
     parts = line.split(maxsplit=2)
 
