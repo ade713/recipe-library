@@ -1938,3 +1938,24 @@ Learned:
 
 Verification: all 146 parser tests, Ruff lint/format, targeted mypy, and whitespace
 checks pass. No Android check is required for this standalone parser change.
+
+## Ingredient Quantity Storage Precision — 2026-12-12
+
+Built:
+
+- Added a pure storage-preparation helper using three-decimal ROUND_HALF_UP rounding.
+- Guarded nonfinite/nonpositive input, oversized values, rounded zero, and overflow.
+- Integrated storage preparation into measured and unitless ingredient parsing.
+- Preserved original text and quantity notation, returning unparsed results for unsupported values.
+
+Learned:
+
+- Decimal.quantize returns a new value at the requested decimal precision.
+- ROUND_HALF_UP rounds halfway cases away from zero; the explicit mode makes the rule clear.
+- Bounds need checking after rounding because rounding can push values over the column maximum.
+- A small positive quantity is not actually zero; falling back avoids storing a misleading zero.
+- Retaining 1/3 as quantity text supports future exact scaling instead of multiplying 0.333.
+
+Verification: all 400 backend tests, Ruff lint/format, targeted mypy, and whitespace
+checks pass. No Android check is needed for this parser-only change. Import wiring,
+API validation changes, and exact cooking-view scaling remain separate work.

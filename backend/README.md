@@ -87,10 +87,16 @@ preparation comma, case-insensitively. `1/2 lemon` and `1 1/2 onions, diced` pro
 unit None; unknown units and modified names such as `large eggs` stay unparsed.
 A shared leading-quantity helper keeps numeric validation consistent across paths.
 
+The parser passes extracted quantities through `prepare_quantity_for_storage`,
+which rounds to three decimal places using ROUND_HALF_UP. Nonfinite/nonpositive
+values, values rounding to zero, and values exceeding 9,999,999.999 after rounding
+produce an unparsed result. Quantity text remains unchanged for future exact
+scaling; the helper does not write to the database or change existing API inputs.
+
 Run focused checks from `backend`:
 
 ```bash
-.venv/bin/pytest tests/test_ingredient_parser.py -q
+.venv/bin/pytest tests/test_ingredient_parser.py tests/test_ingredient_quantity.py -q
 .venv/bin/ruff check app/services/ingredient_parser.py tests/test_ingredient_parser.py
-.venv/bin/mypy app/services/ingredient_parser.py
+.venv/bin/mypy app/services/ingredient_parser.py app/services/ingredient_quantity.py
 ```

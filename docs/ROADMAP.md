@@ -119,7 +119,7 @@ A pure ingredient parser foundation now supports whole, decimal, fraction, and m
 - Extend unit and countable-name coverage conservatively; unitless egg/eggs, onion/onions, and lemon/lemons now support all existing quantity formats.
 - Consider broader preparation formats beyond the first-comma convention.
 - Integrate structured parsing with import normalization.
-- Define precision across repeating fractions, the three-decimal-place database column, and scaled display.
+- Parser results now use three-decimal ROUND_HALF_UP storage precision with zero/overflow fallback. Connect validated quantity text to exact fraction-based scaling and define scaled display formatting.
 - Preserve original ingredient text and mark parsing confidence.
 - Connect confidently parsed quantities to 1x/2x/3x cooking-view scaling.
 - Leave unclear ingredients unchanged and test the complete import-to-scaling flow.
