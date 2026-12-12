@@ -9,6 +9,14 @@ from app.services.ingredient_parser import parse_ingredient_line
     "line",
     [
         "salt to taste",
+        "0.0004 cups flour",
+        "0.0004 onions, diced",
+        "1/10000 cup flour",
+        "1/10000 onion",
+        "9999999.9995 cups flour",
+        "9999999.9995 onions",
+        "10000000 cups flour",
+        "10000000 onions",
         "a pinch of pepper",
         "1-2 cloves garlic",
         "one 14-ounce can tomatoes",
@@ -342,4 +350,34 @@ def test_parses_nonwhole_quantities_for_supported_unitless_names(
     assert result.unit is None
     assert result.name == name
     assert result.preparation_note == preparation_note
+    assert result.parse_status == "parsed"
+
+
+@pytest.mark.parametrize(
+    ("quantity_text", "expected"),
+    [
+        ("1/3", Decimal("0.333")),
+        ("1 2/3", Decimal("1.667")),
+        ("1.2345", Decimal("1.235")),
+        ("0.0005", Decimal("0.001")),
+        ("9999999.9994", Decimal("9999999.999")),
+    ],
+)
+@pytest.mark.parametrize(
+    ("remainder", "unit", "name"),
+    [("cups carrots, diced", "cup", "carrots"), ("onions, diced", None, "onions")],
+)
+def test_prepares_quantity_for_storage_without_changing_source_notation(
+    quantity_text: str, expected: Decimal, remainder: str, unit: str | None, name: str
+) -> None:
+    line = f"{quantity_text} {remainder}"
+
+    result = parse_ingredient_line(line)
+
+    assert result.original_text == line
+    assert result.quantity == expected
+    assert result.quantity_text == quantity_text
+    assert result.unit == unit
+    assert result.name == name
+    assert result.preparation_note == "diced"
     assert result.parse_status == "parsed"
