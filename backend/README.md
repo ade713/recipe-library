@@ -81,6 +81,12 @@ This delimiter rule does not interpret preparation wording. It is not connected 
 import normalization, or scaling yet. See the [backend overview](../docs/BACKEND_OVERVIEW.md#ingredient-parsing-foundation)
 for data flow and precision limitations.
 
+Unitless parsing accepts only egg/eggs, onion/onions, and lemon/lemons, using the
+same quantity formats as measured ingredients. Names match in full before the
+preparation comma, case-insensitively. `1/2 lemon` and `1 1/2 onions, diced` produce
+unit None; unknown units and modified names such as `large eggs` stay unparsed.
+A shared leading-quantity helper keeps numeric validation consistent across paths.
+
 Run focused checks from `backend`:
 
 ```bash

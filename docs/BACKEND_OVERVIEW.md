@@ -310,8 +310,9 @@ transport rather than individual routes.
 `parse_ingredient_line` service returning an immutable `ParsedIngredient` dataclass.
 It has no database or HTTP dependencies and does not modify the supplied text.
 
-The supported grammar is a positive quantity, a recognized unit, and a nonempty
-ingredient name. Quantities may be whole numbers, decimals (including `.5`), ASCII
+The supported grammar is a positive quantity followed by either a recognized unit
+and nonempty ingredient name, or an explicitly supported unitless name. Quantities
+may be whole numbers, decimals (including `.5`), ASCII
 fractions, or mixed numbers such as `1 1/2`. Mixed numbers require a positive whole
 part and a proper fractional part. Supported unit aliases normalize as follows:
 
@@ -332,9 +333,16 @@ quantity: `0.5 kilograms` remains `0.5 kg`. There is no mass/volume conversion.
 Multiword units such as `fl oz` and `fluid ounces` remain unsupported, as do attached
 quantities such as `250g`. Fluid ounces must not be treated as mass ounces.
 
+Unitless names are restricted to egg/eggs, onion/onions, and lemon/lemons. Matching
+uses the entire name before the first comma, case-insensitively; original name
+casing is retained. For example, `1 1/2 onions, diced` yields quantity `1.5`, unit
+None, name `onions`, and preparation note `diced`. Unknown units are not silently
+reinterpreted as names: `2 scoops flour`, `2 eggs flour`, and `2 large eggs` remain
+unparsed. Extending the supported names requires explicit entries and tests.
+
 Multiword names retain their case. Successful results
 use `parsed`; unsupported formats return `unparsed` with empty structured fields.
-After quantity and unit validation, the parser splits the remaining text at the
+After quantity extraction and unit/name classification, the parser splits at the
 first comma into ingredient name and preparation note, trimming each separately.
 For example, `2 cups carrots, finely chopped` yields name `carrots` and preparation
 note `finely chopped`. Later commas stay in the note. An absent or blank note
@@ -349,13 +357,17 @@ Repeating fractions use the active Decimal context's precision; this does not ye
 define database rounding or cooking-view display precision. The database quantity
 column has three decimal places, so integration must explicitly account for that.
 
-The internal fraction helper returns None for invalid/nonpositive fractions rather
-than raising for expected unsupported input. The caller enforces the stricter
-mixed-number rule. Existing behavior tests cover both paths through the public parser.
+The internal leading-quantity helper returns a tuple of numeric quantity, quantity
+text, and the remaining ingredient text, or None for invalid input. It handles
+whole, decimal, fraction, and mixed-number formats once for both measured and
+unitless ingredients. It requires text after the quantity, but leaves unit/name
+validation to the public parser. It reuses the fraction helper and enforces the
+stricter proper-fraction rule for mixed numbers. Both ingredient paths share
+preparation-note handling and final result construction.
 
 This service is not wired into import normalization, manual create/edit, persistence,
 or the existing leading-quantity scaler. Imported ingredients still default to
-unparsed fields. Unitless ingredients, additional units, broader preparation parsing,
+unparsed fields. Additional countable names and units, broader preparation parsing,
 and end-to-end scaling remain separate work.
 
 ## Known limitations and planned boundaries

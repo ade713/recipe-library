@@ -1917,3 +1917,24 @@ Learned:
 
 Verification: all 115 parser tests, Ruff, targeted mypy, and whitespace checks pass.
 No Android verification is required because the parser is not integrated into app flows yet.
+
+## Unitless Ingredient Quantities — 2026-12-12
+
+Built:
+
+- Added exact countable-name support for eggs, onions, and lemons, including singular forms.
+- Extended unitless quantities from whole numbers to decimals, fractions, and mixed numbers.
+- Shared leading-quantity parsing across measured and unitless ingredients.
+- Shared preparation-note handling and result construction while retaining original text and name casing.
+- Kept unknown units and unsupported or partial names unparsed.
+
+Learned:
+
+- Exact set membership avoids treating unknown units as ingredient names.
+- Quantity extraction returns the untouched remainder for the caller to interpret.
+- Mixed quantities need a third split part; single-token quantities retain everything after the first token.
+- Python blocks share function scope, so reusing one variable for a string and a list causes type-checking conflicts.
+- None represents unsupported parsing without stopping processing.
+
+Verification: all 146 parser tests, Ruff lint/format, targeted mypy, and whitespace
+checks pass. No Android check is required for this standalone parser change.
