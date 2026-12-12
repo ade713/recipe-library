@@ -65,6 +65,23 @@ from app.services.ingredient_parser import parse_ingredient_line
         "2 cups ,",
         "2 scoops carrots, chopped",
         "carrots, chopped",
+        "0 eggs",
+        "0.0 onions",
+        "1/0 lemon",
+        "0/2 onion",
+        "1 1/0 onions",
+        "1 3/2 onions",
+        "0 1/2 onions",
+        "-1/2 lemon",
+        "1e2 eggs",
+        "1/2 scoop flour",
+        "1 1/2 large eggs",
+        "-2 eggs",
+        "2 eggs flour",
+        "2 scoops eggs",
+        "2 large eggs",
+        "2 apples",
+        "eggs",
     ],
 )
 def test_preserves_unsupported_text_without_guessing_fields(line: str) -> None:
@@ -267,6 +284,62 @@ def test_extracts_preparation_after_first_comma(
     assert result.quantity == quantity
     assert result.quantity_text == quantity_text
     assert result.unit == unit
+    assert result.name == name
+    assert result.preparation_note == preparation_note
+    assert result.parse_status == "parsed"
+
+
+@pytest.mark.parametrize(
+    ("line", "quantity_text", "name", "preparation_note"),
+    [
+        ("1 egg", "1", "egg", None),
+        ("3 eggs", "3", "eggs", None),
+        ("1 onion", "1", "onion", None),
+        ("2 onions, diced", "2", "onions", "diced"),
+        ("1 lemon", "1", "lemon", None),
+        ("2 lemons, zested, then juiced", "2", "lemons", "zested, then juiced"),
+        ("  2 EGGS  ", "2", "EGGS", None),
+        ("2 onions,   ", "2", "onions", None),
+    ],
+)
+def test_parses_whole_counts_only_for_supported_unitless_names(
+    line: str, quantity_text: str, name: str, preparation_note: str | None
+) -> None:
+    result = parse_ingredient_line(line)
+
+    assert result.original_text == line
+    assert result.quantity == Decimal(quantity_text)
+    assert result.quantity_text == quantity_text
+    assert result.unit is None
+    assert result.name == name
+    assert result.preparation_note == preparation_note
+    assert result.parse_status == "parsed"
+
+
+@pytest.mark.parametrize(
+    ("line", "quantity_text", "quantity", "name", "preparation_note"),
+    [
+        ("0.5 onion", "0.5", Decimal("0.5"), "onion", None),
+        (".5 lemon, juiced", ".5", Decimal("0.5"), "lemon", "juiced"),
+        ("1/2 lemon", "1/2", Decimal("0.5"), "lemon", None),
+        ("3/2 onions", "3/2", Decimal("1.5"), "onions", None),
+        ("1 1/2 onions, diced", "1 1/2", Decimal("1.5"), "onions", "diced"),
+        ("  2 1/4 EGGS  ", "2 1/4", Decimal("2.25"), "EGGS", None),
+    ],
+)
+def test_parses_nonwhole_quantities_for_supported_unitless_names(
+    line: str,
+    quantity_text: str,
+    quantity: Decimal,
+    name: str,
+    preparation_note: str | None,
+) -> None:
+    result = parse_ingredient_line(line)
+
+    assert result.original_text == line
+    assert result.quantity == quantity
+    assert result.quantity_text == quantity_text
+    assert result.unit is None
     assert result.name == name
     assert result.preparation_note == preparation_note
     assert result.parse_status == "parsed"
