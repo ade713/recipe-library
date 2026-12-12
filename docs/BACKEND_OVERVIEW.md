@@ -353,9 +353,22 @@ and preparation without a comma remains part of the name. Original text is uncha
 `original_text` preserves the complete input. `quantity_text` retains numeric
 notation, including unreduced fractions; mixed-number tokens are joined with a
 single space. Numeric quantities use Decimal directly, without intermediate floats.
-Repeating fractions use the active Decimal context's precision; this does not yet
-define database rounding or cooking-view display precision. The database quantity
-column has three decimal places, so integration must explicitly account for that.
+Repeating fractions initially use the active Decimal context's precision.
+After extraction, the parser passes the numeric value to
+[prepare_quantity_for_storage](../backend/app/services/ingredient_quantity.py).
+This pure helper rounds to three decimal places with explicit ROUND_HALF_UP to
+match Numeric(10, 3). It rejects nonfinite/nonpositive input, guards oversized
+values before rounding, and rejects rounded zero or values above 9,999,999.999.
+The parser then returns the whole ingredient unparsed if the helper returns None.
+For example, 0.0004 is unsupported, while 0.0005 becomes 0.001; 9,999,999.9995
+rounds beyond the maximum and is rejected.
+
+Successful parsing stores the rounded value in its result without changing
+quantity_text or original_text: `1/3` remains the quantity text while the numeric
+result is 0.333. Future exact scaling should use validated quantity text rather
+than multiply that rounded approximation. Fraction-based scaling and display
+formatting are not implemented by this helper. This prepares parser results for
+storage; it does not add validation to existing create/edit request paths.
 
 The internal leading-quantity helper returns a tuple of numeric quantity, quantity
 text, and the remaining ingredient text, or None for invalid input. It handles

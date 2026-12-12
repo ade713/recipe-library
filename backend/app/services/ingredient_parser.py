@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 
+from app.services.ingredient_quantity import prepare_quantity_for_storage
 from app.types import DEFAULT_INGREDIENT_PARSE_STATUS, IngredientParseStatus
 
 COUNTABLE_INGREDIENT_NAMES: frozenset[str] = frozenset(
@@ -126,6 +127,10 @@ def parse_ingredient_line(line: str) -> ParsedIngredient:
 
     quantity, quantity_text, remaining_text = parts
 
+    stored_quantity = prepare_quantity_for_storage(quantity)
+    if stored_quantity is None:
+        return ParsedIngredient(original_text=line)
+
     text_parts = remaining_text.split(",", maxsplit=1)
     countable_name = text_parts[0].strip()
 
@@ -155,7 +160,7 @@ def parse_ingredient_line(line: str) -> ParsedIngredient:
 
     return ParsedIngredient(
         original_text=line,
-        quantity=quantity,
+        quantity=stored_quantity,
         quantity_text=quantity_text,
         unit=unit,
         name=name,
