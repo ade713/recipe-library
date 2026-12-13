@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import HttpUrl
 from sqlalchemy import create_engine, select
@@ -25,6 +26,8 @@ from app.services.recipe_importer import (
     RecipeImportFailedError,
     RecipeImportResult,
 )
+from app.services.recipe_parser import ParsedRecipe, RecipeParser
+from app.services.safe_fetcher import SafeFetchResult
 
 CURRENT_USER_EMAIL = "current@example.com"
 TEST_PASSWORD_HASH = "test-hash"
@@ -414,3 +417,81 @@ def test_import_preview_endpoint_rolls_back_duplicate_lookup_failure(
     create_log.assert_not_called()
     session.commit.assert_not_called()
     session.rollback.assert_called_once_with()
+
+
+def test_import_preview_returns_normalized_ingredient_fields(
+    app: FastAPI, auth_headers: dict[str, str]
+) -> None:
+    lines = ("1/3 cups carrots, diced", "1 1/2 onions, sliced", "salt to taste")
+    fetcher = AsyncMock(
+        return_value=SafeFetchResult(
+            final_url=SOURCE_URL,
+            content_type="text/html",
+            html="<html>recipe data</html>",
+        )
+    )
+    parser = Mock(spec=RecipeParser)
+    parser.parse.return_value = ParsedRecipe(
+        title=RECIPE_TITLE,
+        ingredients=lines,
+        instructions=(STEP_INSTRUCTION,),
+        source_url=SOURCE_URL,
+        warnings=(MISSING_IMAGE_WARNING,),
+        description=None,
+        image_url=None,
+        author=None,
+        site_name=None,
+        prep_time_minutes=None,
+        cook_time_minutes=None,
+        total_time_minutes=None,
+        yields_text=None,
+    )
+    importer = RecipeImporter(fetcher=fetcher, parser=parser)
+    app.dependency_overrides[get_recipe_importer] = lambda: importer
+
+    with TestClient(app) as client:
+        response = client.post(PREVIEW_ENDPOINT, headers=auth_headers, json={"url": SOURCE_URL})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == STATUS_SUCCESS
+    assert body["warnings"] == [MISSING_IMAGE_WARNING]
+    assert body["draft"]["ingredients"] == [
+        {
+            "position": 1,
+            "original_text": lines[0],
+            "quantity": "0.333",
+            "quantity_text": "1/3",
+            "unit": "cup",
+            "name": "carrots",
+            "preparation_note": "diced",
+            "parse_status": "parsed",
+            "is_optional": False,
+            "scale_locked": False,
+        },
+        {
+            "position": 2,
+            "original_text": lines[1],
+            "quantity": "1.500",
+            "quantity_text": "1 1/2",
+            "unit": None,
+            "name": "onions",
+            "preparation_note": "sliced",
+            "parse_status": "parsed",
+            "is_optional": False,
+            "scale_locked": False,
+        },
+        {
+            "position": 3,
+            "original_text": lines[2],
+            "quantity": None,
+            "quantity_text": None,
+            "unit": None,
+            "name": None,
+            "preparation_note": None,
+            "parse_status": "unparsed",
+            "is_optional": False,
+            "scale_locked": False,
+        },
+    ]
+    fetcher.assert_awaited_once_with(SOURCE_URL)

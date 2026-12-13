@@ -13,14 +13,16 @@ from app.api.routes.imports import get_recipe_importer
 from app.main import create_app
 from app.models import Recipe, RecipeImport, User
 from app.repositories.import_repository import create_import_log
-from app.schemas.recipe import RecipeCreate, RecipeDraft
+from app.schemas.recipe import RecipeCreate
 from app.services import import_save as import_save_service
 from app.services.import_save import (
     ImportAlreadySavedError,
     ImportNotFoundError,
     ImportNotSaveableError,
 )
-from app.services.recipe_importer import RecipeImporter, RecipeImportResult
+from app.services.recipe_importer import RecipeImporter
+from app.services.recipe_parser import ParsedRecipe, RecipeParser
+from app.services.safe_fetcher import SafeFetchResult
 
 RECIPE_TITLE = "Edited Tomato Soup"
 CURRENT_USER_EMAIL = "current@example.com"
@@ -326,34 +328,31 @@ def test_save_import_prevents_one_import_log_from_creating_multiple_recipes(
 def test_import_preview_can_be_edited_and_saved(
     authenticated_context: AuthenticatedTestContext,
 ) -> None:
-    draft = RecipeDraft.model_validate(
-        {
-            "title": "Original Tomato Soup",
-            "source_url": SOURCE_URL,
-            "source_domain": SOURCE_DOMAIN,
-            "ingredients": [
-                {
-                    "position": 1,
-                    "original_text": "2 cups tomatoes",
-                }
-            ],
-            "steps": [
-                {
-                    "position": 1,
-                    "instruction": "Simmer the tomatoes.",
-                }
-            ],
-        }
-    )
-    importer = Mock(spec=RecipeImporter)
-    importer.preview_from_url = AsyncMock(
-        return_value=RecipeImportResult(
-            status=STATUS_SUCCESS,
-            parser_used=PARSER,
-            draft=draft,
-            warnings=(),
+    ingredient_lines = ("1/3 cups tomatoes, diced", "1 1/2 onions, sliced", "salt to taste")
+    fetcher = AsyncMock(
+        return_value=SafeFetchResult(
+            final_url=SOURCE_URL,
+            content_type="text/html",
+            html="<html>recipe data</html>",
         )
     )
+    parser = Mock(spec=RecipeParser)
+    parser.parse.return_value = ParsedRecipe(
+        title="Original Tomato Soup",
+        ingredients=ingredient_lines,
+        instructions=("Simmer the tomatoes.",),
+        source_url=SOURCE_URL,
+        warnings=(),
+        description=None,
+        image_url=None,
+        author=None,
+        site_name=None,
+        prep_time_minutes=None,
+        cook_time_minutes=None,
+        total_time_minutes=None,
+        yields_text=None,
+    )
+    importer = RecipeImporter(fetcher=fetcher, parser=parser)
 
     authenticated_context.app.dependency_overrides[get_recipe_importer] = lambda: importer
 
@@ -366,6 +365,15 @@ def test_import_preview_can_be_edited_and_saved(
         assert preview_response.status_code == status.HTTP_200_OK
 
         preview_body = preview_response.json()
+        preview_ingredients = preview_body["draft"]["ingredients"]
+        assert [item["parse_status"] for item in preview_ingredients] == [
+            "parsed",
+            "parsed",
+            "unparsed",
+        ]
+        assert [item["quantity"] for item in preview_ingredients] == ["0.333", "1.500", None]
+        assert [item["quantity_text"] for item in preview_ingredients] == ["1/3", "1 1/2", None]
+        assert [item["original_text"] for item in preview_ingredients] == list(ingredient_lines)
 
         import_log_id = UUID(preview_body["import_id"])
 
@@ -377,6 +385,15 @@ def test_import_preview_can_be_edited_and_saved(
             headers=authenticated_context.headers,
             json=edited_draft,
         )
+        assert save_response.status_code == status.HTTP_201_CREATED
+        assert save_response.json()["ingredients"] == preview_ingredients
+
+        detail_response = client.get(
+            f"/api/v1/recipes/{save_response.json()['id']}",
+            headers=authenticated_context.headers,
+        )
+        assert detail_response.status_code == status.HTTP_200_OK
+        assert detail_response.json()["ingredients"] == preview_ingredients
 
     assert save_response.status_code == status.HTTP_201_CREATED
     assert save_response.json()["title"] == RECIPE_TITLE
