@@ -193,12 +193,16 @@ separate jobs:
    Keeping fetching outside the parser makes network policy enforceable in one path.
 3. **Normalize:** [recipe_normalizer.py](../backend/app/services/recipe_normalizer.py)
    converts parser output into `RecipeDraft`, assigns ingredient/step positions,
-   interprets supported yield text, and collects warnings. Ingredients retain their
-   text and currently default to unparsed structured fields.
+   interprets supported yield text, and collects warnings. Each ingredient passes
+   through the conservative ingredient parser. A mapping helper copies its original
+   text, rounded quantity, quantity notation, unit, name, preparation note, and parse
+   status into IngredientDraft. The normalizer assigns positions from source order;
+   is_optional and scale_locked retain their false defaults.
 
 A normalized draft missing ingredients or steps is classified as `partial`;
 otherwise it is `success`. Other missing optional information can produce warnings
-without necessarily changing that status.
+without necessarily changing that status. An unparsed ingredient still supplies
+usable text, so it neither makes the import partial nor adds a parsing warning.
 
 ### Expected failures are preview results
 
@@ -378,15 +382,22 @@ validation to the public parser. It reuses the fraction helper and enforces the
 stricter proper-fraction rule for mixed numbers. Both ingredient paths share
 preparation-note handling and final result construction.
 
-This service is not wired into import normalization, manual create/edit, persistence,
-or the existing leading-quantity scaler. Imported ingredients still default to
-unparsed fields. Additional countable names and units, broader preparation parsing,
-and end-to-end scaling remain separate work.
+Import normalization now calls this service once per ingredient and retains all
+rows, including unsupported or out-of-range quantities as unparsed original text.
+The preview response exposes the structured fields; reviewed import saving uses
+the existing recipe schemas and repository to persist the submitted fields.
+Preview, save, and fresh recipe-detail response coverage verifies metadata survives
+this flow. No additional parsing runs during save, and editing ingredient text is
+a separate concern from preserving unchanged preview metadata.
+
+Manual create/edit paths and the existing leading-quantity scaler do not call this
+parser. Additional countable names and units, broader preparation parsing, exact
+scaling, and cooking-view integration remain separate work.
 
 ## Known limitations and planned boundaries
 
-- Ingredient parsing currently supports only the grammar described above. Import
-  integration and cooking-view scaling remain follow-up work; the existing
+- Ingredient parsing during import supports only the grammar described above.
+  Manual create/edit parsing and cooking-view scaling remain follow-up work; the
   leading-quantity scaler operates independently.
 - Authentication issues expiring access tokens without a refresh-token workflow.
   Logout does not revoke an issued token, so client deletion is not server revocation.

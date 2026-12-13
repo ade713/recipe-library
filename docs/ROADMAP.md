@@ -114,11 +114,11 @@ Before beginning this phase, complete cleanup PRs 1–5, 6A, and 6B in the [Back
 
 ## Deferred ingredient parsing: before private MVP release
 
-A pure ingredient parser foundation now supports whole, decimal, fraction, and mixed quantities with recognized cup/tablespoon/teaspoon units plus grams, kilograms, ounces, pounds, milliliters, and liters. Unit normalization does not convert quantities. The first comma after the unit separates a preparation note from the ingredient name; blank notes become None and blank names remain unparsed. It preserves original text and returns unparsed results for unsupported formats. Imports still default to `unparsed` because integration has not started.
+A pure ingredient parser foundation now supports whole, decimal, fraction, and mixed quantities with recognized cup/tablespoon/teaspoon units plus grams, kilograms, ounces, pounds, milliliters, and liters. Unit normalization does not convert quantities. The first comma after the unit separates a preparation note from the ingredient name; blank notes become None and blank names remain unparsed. It preserves original text and returns unparsed results for unsupported formats. Import normalization now populates structured fields for supported ingredients; unsupported lines retain original text with `unparsed` status.
 
 - Extend unit and countable-name coverage conservatively; unitless egg/eggs, onion/onions, and lemon/lemons now support all existing quantity formats.
 - Consider broader preparation formats beyond the first-comma convention.
-- Integrate structured parsing with import normalization.
+- [x] Integrate structured parsing with import normalization and verify preview/save/reload preservation.
 - Parser results now use three-decimal ROUND_HALF_UP storage precision with zero/overflow fallback. Connect validated quantity text to exact fraction-based scaling and define scaled display formatting.
 - Preserve original ingredient text and mark parsing confidence.
 - Connect confidently parsed quantities to 1x/2x/3x cooking-view scaling.

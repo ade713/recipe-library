@@ -9,6 +9,7 @@ from app.schemas.recipe import (
     RecipeDraft,
     RecipeStepDraft,
 )
+from app.services.ingredient_parser import parse_ingredient_line
 from app.services.recipe_parser import ParsedRecipe
 from app.services.url_validator import extract_domain
 
@@ -17,6 +18,22 @@ from app.services.url_validator import extract_domain
 class NormalizedRecipeDraft:
     draft: RecipeDraft
     warnings: tuple[str, ...]
+
+
+def _normalize_ingredient(ingredient_text: str, position: int) -> IngredientDraft:
+    """Map conservative ingredient parsing into an editable draft row."""
+
+    parsed_ingredient = parse_ingredient_line(ingredient_text)
+    return IngredientDraft(
+        position=position,
+        original_text=parsed_ingredient.original_text,
+        quantity=parsed_ingredient.quantity,
+        quantity_text=parsed_ingredient.quantity_text,
+        unit=parsed_ingredient.unit,
+        name=parsed_ingredient.name,
+        preparation_note=parsed_ingredient.preparation_note,
+        parse_status=parsed_ingredient.parse_status,
+    )
 
 
 def normalize_recipe_draft(
@@ -34,10 +51,7 @@ def normalize_recipe_draft(
     source_url = TypeAdapter(HttpUrl).validate_strings(parsed_recipe.source_url)
 
     ingredients = [
-        IngredientDraft(
-            position=position,
-            original_text=ingredient_text,
-        )
+        _normalize_ingredient(ingredient_text, position)
         for position, ingredient_text in enumerate(
             parsed_recipe.ingredients,
             start=1,

@@ -1959,3 +1959,23 @@ Learned:
 Verification: all 400 backend tests, Ruff lint/format, targeted mypy, and whitespace
 checks pass. No Android check is needed for this parser-only change. Import wiring,
 API validation changes, and exact cooking-view scaling remain separate work.
+
+## Ingredient Parsing During Import Normalization — 2026-12-12
+
+Built:
+
+- Mapped conservative ingredient parsing into imported draft rows with original text and source order preserved.
+- Retained unsupported ingredients and default optional/scaling-lock flags.
+- Verified structured fields in real importer/normalizer preview responses without live web requests.
+- Extended the preview-review-save test to check metadata in the save response and a fresh detail request.
+
+Learned:
+
+- The ingredient parser owns one line's interpretation; the normalizer owns ordering and draft mapping.
+- Unparsed text still represents an ingredient and does not automatically make an import partial.
+- Mocking external fetching/parsing while retaining the real normalizer tests the integration deterministically.
+- Reloading detail verifies persistence, beyond the immediate save response.
+- Editing only the title isolates ingredient metadata preservation from ingredient-text changes.
+
+Verification: all 402 backend tests, Ruff lint/format, targeted mypy, and whitespace
+checks pass. Exact scaling and manual create/edit parsing remain separate milestones.
