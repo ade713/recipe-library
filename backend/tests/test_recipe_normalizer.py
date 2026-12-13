@@ -52,14 +52,14 @@ def test_normalize_recipe_draft_maps_parsed_recipe_to_editable_draft() -> None:
         {
             "position": 2,
             "original_text": "1 cup vegetable stock",
-            "quantity": None,
-            "quantity_text": None,
-            "unit": None,
-            "name": None,
+            "quantity": Decimal("1.000"),
+            "quantity_text": "1",
+            "unit": "cup",
+            "name": "vegetable stock",
             "preparation_note": None,
             "is_optional": False,
             "scale_locked": False,
-            "parse_status": "unparsed",
+            "parse_status": "parsed",
         },
     ]
     assert [step.model_dump() for step in result.draft.steps] == [
@@ -190,3 +190,58 @@ def test_normalize_recipe_draft_warns_and_discards_invalid_image_url() -> None:
         "Author was not provided by the source.",
         "Image URL could not be validated: not-an-image-url",
     )
+
+
+def test_normalization_preserves_order_text_and_fallback_with_structured_ingredients() -> None:
+    lines = (
+        "  1/3 cups carrots, diced  ",
+        "1 1/2 onions, sliced",
+        "salt to taste",
+        "0.0004 tsp pepper",
+    )
+    parsed_recipe = ParsedRecipe(
+        title="Vegetable Soup",
+        ingredients=lines,
+        instructions=("Combine and simmer.",),
+        source_url="https://example.com/soup",
+        warnings=("Source author unavailable.",),
+        description=None,
+        image_url=None,
+        author=None,
+        site_name=None,
+        prep_time_minutes=None,
+        cook_time_minutes=None,
+        total_time_minutes=None,
+        yields_text=None,
+    )
+
+    result = normalize_recipe_draft(parsed_recipe)
+    ingredients = result.draft.ingredients
+
+    assert [item.original_text for item in ingredients] == list(lines)
+    assert [item.position for item in ingredients] == [1, 2, 3, 4]
+    assert result.warnings == parsed_recipe.warnings
+    assert all(item.is_optional is False and item.scale_locked is False for item in ingredients)
+
+    measured, countable, unsupported, too_small = ingredients
+    assert measured.quantity == Decimal("0.333")
+    assert measured.quantity_text == "1/3"
+    assert measured.unit == "cup"
+    assert measured.name == "carrots"
+    assert measured.preparation_note == "diced"
+    assert measured.parse_status == "parsed"
+
+    assert countable.quantity == Decimal("1.500")
+    assert countable.quantity_text == "1 1/2"
+    assert countable.unit is None
+    assert countable.name == "onions"
+    assert countable.preparation_note == "sliced"
+    assert countable.parse_status == "parsed"
+
+    for item in (unsupported, too_small):
+        assert item.quantity is None
+        assert item.quantity_text is None
+        assert item.unit is None
+        assert item.name is None
+        assert item.preparation_note is None
+        assert item.parse_status == "unparsed"
