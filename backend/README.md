@@ -77,8 +77,12 @@ decimals, fractions, and mixed numbers, preserves original text, and falls back 
 unparsed fields for unsupported formats. The first comma after the unit separates
 the ingredient name from its preparation note; later commas remain in the note.
 Blank notes become None, while blank names leave the entire line unparsed.
-This delimiter rule does not interpret preparation wording. It is not connected to recipe requests,
-import normalization, or scaling yet. See the [backend overview](../docs/BACKEND_OVERVIEW.md#ingredient-parsing-foundation)
+This delimiter rule does not interpret preparation wording. Import normalization
+now maps parser results into draft ingredients while preserving source order and
+original text. Unsupported lines stay visible as unparsed rows without changing
+preview status or adding warnings. Existing reviewed-import save and recipe-detail
+flows preserve submitted metadata. Manual create/edit parsing and scaling are
+not connected to this parser. See the [backend overview](../docs/BACKEND_OVERVIEW.md#ingredient-parsing-foundation)
 for data flow and precision limitations.
 
 Unitless parsing accepts only egg/eggs, onion/onions, and lemon/lemons, using the

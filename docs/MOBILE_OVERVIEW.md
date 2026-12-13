@@ -271,6 +271,10 @@ tags are retained from the draft. Nullable scalar values become omitted create
 fields rather than restoring old draft values. Reviewed ingredient/step metadata
 passes through unchanged. Named creation-row types require core text/position
 fields while allowing optional metadata, supporting both manual and imported rows.
+The backend import normalizer now supplies structured fields for supported
+ingredients, including rounded quantities, original quantity notation, and
+preparation notes. Unsupported lines remain unparsed with their original text.
+The existing review/save flow carries this metadata; it does not enable scaling.
 Success and partial previews now render RecipeEditForm on the import screen,
 prefilled with the draft. The adapter prepares its reviewed values for saving.
 
