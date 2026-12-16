@@ -394,6 +394,27 @@ Manual create/edit paths and the existing leading-quantity scaler do not call th
 parser. Additional countable names and units, broader preparation parsing, exact
 scaling, and cooking-view integration remain separate work.
 
+### Exact quantity text for future scaling
+
+[ingredient_quantity_text.py](../backend/app/services/ingredient_quantity_text.py)
+provides `parse_quantity_text(text) -> Fraction | None`. It reads quantity notation
+independently of the rounded database value: `1/3` becomes exactly Fraction(1, 3),
+so multiplying by three produces one instead of 0.999.
+
+The helper accepts positive whole numbers, decimals (including `.125`), fractions,
+and mixed numbers. Surrounding whitespace and whitespace between mixed-number
+parts are accepted. A mixed number requires a positive whole part and a fractional
+part strictly between zero and one; standalone improper fractions remain valid.
+ASCII-digit format checks reject unsupported notation before conversion. Invalid
+formats, zero denominators, and nonpositive values return None.
+
+Strings convert directly to Fraction without an intermediate float or storage
+rounding. The mixed-number branch reuses the single-token path for its fractional
+part. This helper does not enforce database precision, parse ingredient names,
+check parse status or scale locks, or mutate saved data. It is not yet connected
+to the ingredient parser, scaling endpoint, or cooking UI. Callers will need to
+apply those scaling eligibility rules; a valid quantity alone is insufficient.
+
 ## Known limitations and planned boundaries
 
 - Ingredient parsing during import supports only the grammar described above.

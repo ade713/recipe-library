@@ -97,10 +97,16 @@ values, values rounding to zero, and values exceeding 9,999,999.999 after roundi
 produce an unparsed result. Quantity text remains unchanged for future exact
 scaling; the helper does not write to the database or change existing API inputs.
 
+`parse_quantity_text` in `app/services/ingredient_quantity_text.py` converts
+supported positive whole, decimal, fraction, and mixed-number notation directly
+to exact Fraction values. Unsupported input returns None. This separate helper
+preserves precision for future scaling; it is not wired into app behavior yet.
+It does not apply database rounding or determine whether an ingredient may scale.
+
 Run focused checks from `backend`:
 
 ```bash
-.venv/bin/pytest tests/test_ingredient_parser.py tests/test_ingredient_quantity.py -q
+.venv/bin/pytest tests/test_ingredient_parser.py tests/test_ingredient_quantity.py tests/test_ingredient_quantity_text.py -q
 .venv/bin/ruff check app/services/ingredient_parser.py tests/test_ingredient_parser.py
-.venv/bin/mypy app/services/ingredient_parser.py app/services/ingredient_quantity.py
+.venv/bin/mypy app/services/ingredient_parser.py app/services/ingredient_quantity.py app/services/ingredient_quantity_text.py
 ```
