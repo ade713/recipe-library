@@ -1979,3 +1979,23 @@ Learned:
 
 Verification: all 402 backend tests, Ruff lint/format, targeted mypy, and whitespace
 checks pass. Exact scaling and manual create/edit parsing remain separate milestones.
+
+## Exact Ingredient Quantity Text — 2026-12-15
+
+Built:
+
+- A pure quantity-text helper returning exact Fraction values for supported whole, decimal, fraction, and mixed-number notation.
+- Conservative validation with None fallback, including zero denominators written as `00` and unsupported Unicode digits.
+- 54 focused tests covering exact values, mixed-number rules, invalid inputs, and one-third multiplied by three.
+
+Learned:
+
+- Converting strings directly to Fraction preserves decimal precision that an intermediate float can lose.
+- Explicit format checks keep accepted notation narrower than Fraction's built-in parser.
+- The single-token path is the base case when mixed-number parsing reuses the helper.
+- Improper fractions are valid alone; mixed-number notation requires a proper fractional part.
+- isdigit accepts some characters that int cannot convert; ASCII regex checks match the supported grammar.
+
+Verification: all 456 backend tests, Ruff lint/format, and targeted mypy pass.
+The helper remains independent of storage rounding and app behavior. Scaling
+eligibility, endpoint integration, and display formatting remain follow-up work.
