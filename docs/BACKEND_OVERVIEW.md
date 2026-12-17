@@ -391,10 +391,10 @@ this flow. No additional parsing runs during save, and editing ingredient text i
 a separate concern from preserving unchanged preview metadata.
 
 Manual create/edit paths and the existing leading-quantity scaler do not call this
-parser. Additional countable names and units, broader preparation parsing, exact
-scaling, and cooking-view integration remain separate work.
+parser. Additional countable names and units, broader preparation parsing, scaling
+endpoint integration, and cooking-view integration remain separate work.
 
-### Exact quantity text for future scaling
+### Exact quantity text and structured scaling
 
 [ingredient_quantity_text.py](../backend/app/services/ingredient_quantity_text.py)
 provides `parse_quantity_text(text) -> Fraction | None`. It reads quantity notation
@@ -411,9 +411,28 @@ formats, zero denominators, and nonpositive values return None.
 Strings convert directly to Fraction without an intermediate float or storage
 rounding. The mixed-number branch reuses the single-token path for its fractional
 part. This helper does not enforce database precision, parse ingredient names,
-check parse status or scale locks, or mutate saved data. It is not yet connected
-to the ingredient parser, scaling endpoint, or cooking UI. Callers will need to
-apply those scaling eligibility rules; a valid quantity alone is insufficient.
+check parse status or scale locks, or mutate saved data. The structured scaling
+service below applies eligibility rules before using it; a valid quantity alone
+is insufficient. Neither helper is connected to the scaling endpoint or cooking UI.
+
+[ingredient_scaling.py](../backend/app/services/ingredient_scaling.py) takes an
+IngredientDraft and returns display text without changing the input or database.
+Its get_scalable_quantity helper requires parsed status, an unlocked ingredient,
+and valid quantity_text. It never falls back to the rounded quantity field.
+Optional ingredients may scale, and unitless counts do not require a unit.
+
+scale_ingredient supports the typed 1x/2x/3x multiplier contract. At 1x it returns
+original_text exactly. At other supported scales it requires an eligible quantity
+and a nonblank name, otherwise returning the original text. Eligible quantities
+are multiplied as Fraction values and passed to the existing format_quantity
+helper for whole, proper-fraction, or mixed-number display. Trimmed unit and name
+fields form the line; a nonblank preparation note is appended after a comma.
+Stored unit/name wording is retained without pluralization or unit conversion.
+
+This service operates on structured metadata, separately from the existing
+leading-text scaling endpoint. It relies on callers to supply supported
+multipliers; the Literal annotation is not runtime validation. Endpoint wiring,
+request validation, and mobile controls remain separate work.
 
 ## Known limitations and planned boundaries
 

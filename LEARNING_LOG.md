@@ -1999,3 +1999,24 @@ Learned:
 Verification: all 456 backend tests, Ruff lint/format, and targeted mypy pass.
 The helper remains independent of storage rounding and app behavior. Scaling
 eligibility, endpoint integration, and display formatting remain follow-up work.
+
+## Structured Ingredient Scaling — 2026-12-16
+
+Built:
+
+- Eligibility checks for parsed, unlocked ingredients with valid quantity text.
+- Exact 1x/2x/3x display scaling using Fraction values and the existing quantity formatter.
+- Original-text fallback for 1x, ineligible ingredients, and missing names.
+- Coverage for optional/unitless ingredients, preparation notes, whitespace, exact arithmetic, and input preservation.
+
+Learned:
+
+- Quantity text preserves exact notation; rounded stored values can introduce scaling errors.
+- Fraction arithmetic preserves exactness rather than correcting values through rounding.
+- Optional ingredients may still scale when included; scale_locked controls scaling separately.
+- Returning original text at 1x preserves wording, spacing, and notation.
+- Structured fields can be trimmed for display without mutating saved ingredient data.
+
+Verification: 33 focused scaling tests, 96 related tests, and all 489 backend tests
+pass. Ruff lint/format and targeted mypy pass. Endpoint integration and mobile
+controls remain separate work; no Android check is needed for this service.
