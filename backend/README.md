@@ -100,8 +100,15 @@ scaling; the helper does not write to the database or change existing API inputs
 `parse_quantity_text` in `app/services/ingredient_quantity_text.py` converts
 supported positive whole, decimal, fraction, and mixed-number notation directly
 to exact Fraction values. Unsupported input returns None. This separate helper
-preserves precision for future scaling; it is not wired into app behavior yet.
+preserves precision for structured scaling; it is not wired into app behavior yet.
 It does not apply database rounding or determine whether an ingredient may scale.
+
+`scale_ingredient` in `app/services/ingredient_scaling.py` uses that exact quantity
+only for parsed, unlocked ingredients with valid quantity text and a nonblank name.
+It returns original text at 1x or when scaling is unsupported, formats other scales
+from structured fields, and never mutates saved data. Optional and unitless
+ingredients may scale. Unit conversion and pluralization are not performed.
+The existing scaling endpoint and mobile UI are not connected to this service yet.
 
 Run focused checks from `backend`:
 
@@ -109,4 +116,13 @@ Run focused checks from `backend`:
 .venv/bin/pytest tests/test_ingredient_parser.py tests/test_ingredient_quantity.py tests/test_ingredient_quantity_text.py -q
 .venv/bin/ruff check app/services/ingredient_parser.py tests/test_ingredient_parser.py
 .venv/bin/mypy app/services/ingredient_parser.py app/services/ingredient_quantity.py app/services/ingredient_quantity_text.py
+```
+
+Structured scaling checks:
+
+```bash
+.venv/bin/pytest tests/test_ingredient_scaling.py tests/test_ingredient_quantity_text.py tests/test_scaling.py -q
+.venv/bin/ruff check app/services/ingredient_scaling.py tests/test_ingredient_scaling.py
+.venv/bin/ruff format --check app/services/ingredient_scaling.py tests/test_ingredient_scaling.py
+.venv/bin/mypy app/services/ingredient_scaling.py
 ```
