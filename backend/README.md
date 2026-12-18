@@ -100,7 +100,7 @@ scaling; the helper does not write to the database or change existing API inputs
 `parse_quantity_text` in `app/services/ingredient_quantity_text.py` converts
 supported positive whole, decimal, fraction, and mixed-number notation directly
 to exact Fraction values. Unsupported input returns None. This separate helper
-preserves precision for structured scaling; it is not wired into app behavior yet.
+preserves precision for structured scaling through the recipe preview endpoint.
 It does not apply database rounding or determine whether an ingredient may scale.
 
 `scale_ingredient` in `app/services/ingredient_scaling.py` uses that exact quantity
@@ -108,7 +108,12 @@ only for parsed, unlocked ingredients with valid quantity text and a nonblank na
 It returns original text at 1x or when scaling is unsupported, formats other scales
 from structured fields, and never mutates saved data. Optional and unitless
 ingredients may scale. Unit conversion and pluralization are not performed.
-The existing scaling endpoint and mobile UI are not connected to this service yet.
+The authenticated `GET /api/v1/recipes/{recipe_id}/scale-preview?multiplier=2`
+endpoint loads the current user's recipe and exposes ordered original/scaled
+ingredient text. The multiplier defaults to 1 and is limited to integers 1–3.
+Missing or unowned recipes return 404. Previewing never saves changes. The older
+line-preview endpoint remains separate; mobile controls are not connected yet.
+See [API documentation](../docs/API.md#recipe-scaling-preview) for the response contract.
 
 Run focused checks from `backend`:
 
@@ -125,4 +130,12 @@ Structured scaling checks:
 .venv/bin/ruff check app/services/ingredient_scaling.py tests/test_ingredient_scaling.py
 .venv/bin/ruff format --check app/services/ingredient_scaling.py tests/test_ingredient_scaling.py
 .venv/bin/mypy app/services/ingredient_scaling.py
+```
+
+Recipe scaling preview checks:
+
+```bash
+.venv/bin/pytest tests/test_recipe_scaling.py tests/test_recipe_scale_preview.py -q
+.venv/bin/ruff check app/api/routes/recipes.py app/schemas/scaling.py app/services/recipe_scaling.py tests/test_recipe_scaling.py tests/test_recipe_scale_preview.py
+.venv/bin/mypy app/api/routes/recipes.py app/schemas/scaling.py app/services/recipe_scaling.py
 ```

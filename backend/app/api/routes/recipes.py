@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -19,6 +19,8 @@ from app.schemas.recipe import (
     RecipeSort,
     RecipeUpdate,
 )
+from app.schemas.scaling import RecipeScalePreviewResponse
+from app.services.recipe_scaling import build_recipe_scale_preview
 
 router = APIRouter()
 
@@ -100,6 +102,33 @@ def get_recipe(
         )
 
     return recipe
+
+
+@router.get("/{recipe_id}/scale-preview", response_model=RecipeScalePreviewResponse)
+def preview_recipe_scale(
+    current_user: Annotated[User, Depends(get_current_user)],
+    recipe_id: UUID,
+    session: Annotated[Session, Depends(get_db)],
+    multiplier: Annotated[int, Query(ge=1, le=3)] = 1,
+) -> RecipeScalePreviewResponse:
+    """Preview scaling for an owned recipe without changing saved data."""
+
+    recipe = get_recipe_record(
+        session,
+        user_id=current_user.id,
+        recipe_id=recipe_id,
+    )
+
+    if recipe is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Recipe not found.",
+        )
+
+    recipe_read = RecipeRead.model_validate(recipe)
+
+    multiplier_factor = cast(Literal[1, 2, 3], multiplier)
+    return build_recipe_scale_preview(recipe_read, multiplier_factor)
 
 
 @router.patch("/{recipe_id}", response_model=RecipeRead)

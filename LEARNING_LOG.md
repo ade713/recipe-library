@@ -2020,3 +2020,23 @@ Learned:
 Verification: 33 focused scaling tests, 96 related tests, and all 489 backend tests
 pass. Ruff lint/format and targeted mypy pass. Endpoint integration and mobile
 controls remain separate work; no Android check is needed for this service.
+
+## Recipe Scaling Preview Endpoint — 2026-12-18
+
+Built:
+
+- Recipe preview response schemas and a pure helper preserving ingredient order and stored positions.
+- An authenticated read-only recipe scaling endpoint with a default 1x multiplier and runtime 1–3 bounds.
+- Coverage for exact results, locked/unparsed fallback, ownership, missing recipes, authentication, invalid multipliers, and unchanged saved data.
+
+Learned:
+
+- Stored positions keep preview rows aligned with their saved ingredients, including gaps.
+- The route owns loading and ownership checks; the helper only builds the preview.
+- Missing and unowned recipes share a 404 to avoid exposing another user's records.
+- HTTPException supplies the failure status and stops processing; a returned string would violate the success schema.
+- Query validation enforces allowed multipliers; cast only informs the type checker.
+
+Verification: all 506 backend tests and 50 related tests pass. Ruff lint/format,
+targeted mypy, and whitespace checks pass. Mobile integration remains separate;
+no Android check is needed for this backend-only endpoint.

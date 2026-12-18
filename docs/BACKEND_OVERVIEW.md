@@ -391,8 +391,8 @@ this flow. No additional parsing runs during save, and editing ingredient text i
 a separate concern from preserving unchanged preview metadata.
 
 Manual create/edit paths and the existing leading-quantity scaler do not call this
-parser. Additional countable names and units, broader preparation parsing, scaling
-endpoint integration, and cooking-view integration remain separate work.
+parser. Additional countable names and units, broader preparation parsing, and
+cooking-view integration remain separate work.
 
 ### Exact quantity text and structured scaling
 
@@ -413,7 +413,8 @@ rounding. The mixed-number branch reuses the single-token path for its fractiona
 part. This helper does not enforce database precision, parse ingredient names,
 check parse status or scale locks, or mutate saved data. The structured scaling
 service below applies eligibility rules before using it; a valid quantity alone
-is insufficient. Neither helper is connected to the scaling endpoint or cooking UI.
+is insufficient. The recipe preview endpoint uses these helpers; the cooking UI
+is not connected yet.
 
 [ingredient_scaling.py](../backend/app/services/ingredient_scaling.py) takes an
 IngredientDraft and returns display text without changing the input or database.
@@ -431,8 +432,32 @@ Stored unit/name wording is retained without pluralization or unit conversion.
 
 This service operates on structured metadata, separately from the existing
 leading-text scaling endpoint. It relies on callers to supply supported
-multipliers; the Literal annotation is not runtime validation. Endpoint wiring,
-request validation, and mobile controls remain separate work.
+multipliers; the Literal annotation is not runtime validation.
+
+### Recipe scaling preview request flow
+
+`GET /api/v1/recipes/{recipe_id}/scale-preview` in the recipes router requires the
+current user and accepts an integer multiplier from 1 to 3, defaulting to 1. FastAPI
+query validation enforces the range before the route casts the validated value to
+the helper's Literal type. The cast only informs the type checker.
+
+The route uses the existing owner-scoped get_recipe repository query. Missing and
+unowned recipes receive the same 404. The repository loads related data, and the
+ingredient relationship orders rows by stored position. RecipeRead.model_validate
+converts the loaded ORM object to schema data before calling
+[build_recipe_scale_preview](../backend/app/services/recipe_scaling.py).
+
+The helper retains ingredient order and positions and delegates each line to
+scale_ingredient. Its response contains recipe_id, multiplier, and an ingredients
+list of position/original_text/scaled_text objects, including an empty list when
+there are no ingredients. No session commit or refresh is needed: previews are
+computed for the response and do not change stored quantities, text, or servings.
+Endpoint tests cover ownership, authentication, multiplier validation, ordering,
+exact arithmetic, and unchanged data after a fresh detail request.
+
+The older `/ingredients/scale-preview` endpoint remains a separate leading-text
+utility. Mobile cooking controls and integration with the recipe preview endpoint
+remain follow-up work.
 
 ## Known limitations and planned boundaries
 
