@@ -17,17 +17,16 @@ import type { RecipeDetailResponse } from "@/types/recipe";
 
 import { loadRecipe, removeRecipe, updateRecipeFavorite } from "./recipe-service";
 import { RecipeDeleteConfirmation } from "./recipe-delete-confirmation";
+import { RecipeIngredientsSection } from "./recipe-ingredients-section";
 
 const ADD_FAVORITE_TEXT = "Add to favorites";
 const DELETE_LABEL = "Delete recipe";
 const DESCRIPTION_TEST_ID = "recipe-description";
 const EDIT_RECIPE_LABEL = "Edit recipe";
 const IMAGE_ERROR_MESSAGE = "Recipe image unavailable.";
-const INGREDIENTS_HEADER_TEXT = "Ingredients";
 const INSTRUCTIONS_HEADER_TEXT = "Instructions";
 const LOAD_RECIPE_ERROR_MESSAGE = "Unable to load recipe.";
 const LOADING_RECIPE_TEXT = "Loading recipe...";
-const NO_INGREDIENTS_TEXT = "No ingredients available";
 const NO_INSTRUCTIONS_TEXT = "No instructions available";
 const OPEN_LINK_ERROR_MESSAGE = "Unable to open original recipe. Please try again.";
 const REMOVE_FAVORITE_TEXT = "Remove from favorites";
@@ -259,12 +258,7 @@ export function RecipeDetailScreen({
               </>
             )}
 
-            <Text>{INGREDIENTS_HEADER_TEXT}</Text>
-            {recipe.ingredients.length === 0 ? (
-              <Text>{NO_INGREDIENTS_TEXT}</Text>
-            ) : (
-              recipe.ingredients.map((ingredient) => <Text key={ingredient.position}>{ingredient.original_text}</Text>)
-            )}
+            <RecipeIngredientsSection ingredients={recipe.ingredients} />
 
             <Text>{INSTRUCTIONS_HEADER_TEXT}</Text>
             {recipe.steps.length === 0 ? (
