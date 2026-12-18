@@ -2,6 +2,8 @@ import type {
   RecipeCreateRequest,
   RecipeDetailResponse,
   RecipeListResponse,
+  RecipeScaleMultiplier,
+  RecipeScalePreviewResponse,
   RecipeUpdateRequest,
 } from "@/types/recipe";
 
@@ -9,6 +11,7 @@ import { apiFetch } from "./client";
 
 const RECIPE_DETAIL_ERROR_MESSAGE = "Expected a recipe detail response";
 const RECIPE_LIST_ERROR_MESSAGE = "Expected a recipe list response";
+const RECIPE_SCALE_PREVIEW_ERROR_MESSAGE = "Expected a recipe scale preview response";
 const RECIPES_PATH = "/recipes";
 
 export type ListRecipesOptions = {
@@ -63,6 +66,29 @@ export async function getRecipe(token: string, recipeId: string): Promise<Recipe
 
   if (response === undefined) {
     throw new Error(RECIPE_DETAIL_ERROR_MESSAGE);
+  }
+
+  return response;
+}
+
+/** Preview ingredient scaling using the supplied access token. */
+export async function getRecipeScalePreview(
+  token: string,
+  recipeId: string,
+  multiplier: RecipeScaleMultiplier,
+): Promise<RecipeScalePreviewResponse> {
+  const response = await apiFetch<RecipeScalePreviewResponse>(
+    `${RECIPES_PATH}/${recipeId}/scale-preview?multiplier=${multiplier}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  if (response === undefined) {
+    throw new Error(RECIPE_SCALE_PREVIEW_ERROR_MESSAGE);
   }
 
   return response;
