@@ -33,6 +33,7 @@ The database-only `difficulty` column is reserved for future use. It is not expo
 GET    /recipes
 POST   /recipes
 GET    /recipes/{recipe_id}
+GET    /recipes/{recipe_id}/scale-preview
 PATCH  /recipes/{recipe_id}
 DELETE /recipes/{recipe_id}
 ```
@@ -59,6 +60,40 @@ recent  newest recipes first; default
 title   case-insensitive title order from A to Z
 time    shortest total time first; unknown times last
 ```
+
+### Recipe scaling preview
+
+`GET /recipes/{recipe_id}/scale-preview?multiplier=2` is implemented and requires
+bearer authentication. The multiplier defaults to 1 and accepts integers 1, 2, or 3.
+The endpoint reads the current user's saved recipe and returns display text without
+changing recipe or ingredient data.
+
+Example response:
+
+```json
+{
+  "recipe_id": "00000000-0000-0000-0000-000000000001",
+  "multiplier": 2,
+  "ingredients": [
+    {
+      "position": 1,
+      "original_text": "1/3 cup flour",
+      "scaled_text": "2/3 cup flour"
+    }
+  ]
+}
+```
+
+Ingredients retain their stored positions and appear in position order. At 1x,
+scaled_text is exactly original_text. At other scales, only parsed, unlocked
+ingredients with valid quantity text and a nonblank name are scaled. Unsupported
+or locked ingredients retain their original text. Optional and unitless ingredients
+may scale. An empty recipe produces an empty ingredients list.
+
+Missing authentication returns 401. Missing recipes and recipes owned by another
+user both return 404 with `{"detail": "Recipe not found."}`. Invalid multipliers
+or malformed recipe IDs return 422. Preview results are not saved. Units and names
+are not pluralized or converted, and recipe servings are not changed.
 
 ## Imports
 
