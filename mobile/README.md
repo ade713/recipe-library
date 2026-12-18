@@ -150,6 +150,25 @@ an undefined response is rejected. Search and filter controls remain follow-up w
 npm test -- --runInBand src/api/__tests__/recipes.test.ts
 ```
 
+## Recipe scaling preview API
+
+`RecipeScaleMultiplier` and `RecipeScalePreviewResponse` describe the backend
+preview contract. `getRecipeScalePreview(token, recipeId, multiplier)` sends an
+authenticated GET to `/recipes/{recipeId}/scale-preview?multiplier={multiplier}`.
+It returns the original response, accepts an empty ingredients list, and rejects
+undefined with an expected-response error. API failures propagate unchanged.
+
+`loadRecipeScalePreview(recipeId, multiplier)` retrieves the stored token, rejects
+null credentials before requesting, and delegates to the API helper. Storage
+failures also prevent a request. Neither layer scales ingredients or saves preview
+data. The multiplier union is compile-time checking; backend validation remains
+the runtime boundary. Screen controls and feedback are separate follow-up work.
+
+```bash
+npm test -- --runInBand src/api/__tests__/recipe-scale-preview.test.ts src/recipes/__tests__/recipe-scale-preview-service.test.ts
+npx tsc --noEmit
+```
+
 ## Recipe Library loading
 
 `src/recipes/recipe-service.ts` coordinates secure token retrieval and the recipe
@@ -210,9 +229,9 @@ above the navigation controls was verified on-device.
 
 This PR stops at initial ingredients/instructions. Source attribution UI and
 further detail presentation belong in follow-up PRs. Structured ingredient parsing
-remains deferred backend work: imports retain original text and default to
-unparsed; the existing scaling utility is not connected to import normalization.
-Do not enable portion scaling until conservative parsing is connected.
+now runs during backend import normalization, with unsupported lines remaining
+unparsed. The recipe scaling-preview endpoint and mobile API/service helpers
+are available; portion controls and screen integration remain follow-up work.
 
 The next separate task is shared typed recipe test-fixture builders to reduce
 repetition across suites while preserving test behavior. Keep UI features and

@@ -46,6 +46,20 @@ export type RecipeListResponse = {
   items: RecipeSummary[];
 };
 
+export type RecipeScaleMultiplier = 1 | 2 | 3;
+
+export type RecipeIngredientScalePreview = {
+  position: number;
+  original_text: string;
+  scaled_text: string;
+};
+
+export type RecipeScalePreviewResponse = {
+  recipe_id: string;
+  multiplier: RecipeScaleMultiplier;
+  ingredients: RecipeIngredientScalePreview[];
+};
+
 export type RecipeDetailResponse = RecipeSummary & {
   description: string | null;
   source_url: string | null;
