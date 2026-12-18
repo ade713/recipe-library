@@ -2040,3 +2040,22 @@ Learned:
 Verification: all 506 backend tests and 50 related tests pass. Ruff lint/format,
 targeted mypy, and whitespace checks pass. Mobile integration remains separate;
 no Android check is needed for this backend-only endpoint.
+
+## Mobile Recipe Scaling API Groundwork — 2026-12-18
+
+Built:
+
+- Typed multiplier and recipe scaling-preview response contracts.
+- An API helper forwarding the supplied token, recipe ID, and multiplier.
+- A service retrieving credentials before requesting the preview.
+- 20 tests covering successful requests, empty previews, missing responses, token failures, and propagated request failures.
+
+Learned:
+
+- Empty ingredients are valid response data; undefined means the expected response is missing.
+- TypeScript unions constrain typed callers but do not validate runtime values.
+- Token retrieval belongs to the service; request construction belongs to the API helper.
+- Preserving API errors retains status information for future UI handling.
+
+Verification: 808 mobile tests across 58 suites and TypeScript pass. No screen
+behavior changed; Android verification will accompany UI integration.

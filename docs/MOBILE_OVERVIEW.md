@@ -104,6 +104,24 @@ contracts, including the backend's snake_case fields. The generic argument to
 HTTP status rather than decoding every backend error detail. UI code selects safe
 feedback for the operation instead of displaying arbitrary internal errors.
 
+### Recipe scaling preview requests
+
+`loadRecipeScalePreview(recipeId, multiplier)` retrieves the stored token and
+rejects missing credentials before delegating to `getRecipeScalePreview`.
+The API helper sends an authenticated GET to
+`/recipes/{recipeId}/scale-preview?multiplier={multiplier}` and returns the
+response unchanged. It rejects an undefined response; an empty ingredients list
+is valid. Storage, API, and network failures propagate to the caller.
+
+RecipeScaleMultiplier limits typed callers to 1, 2, or 3; the backend enforces
+that range at runtime. RecipeScalePreviewResponse retains the backend's
+recipe_id, multiplier, and ordered ingredient entries containing position,
+original_text, and scaled_text. No arithmetic or response transformation occurs
+in the mobile request layers, and previews are not stored locally.
+
+These helpers are not called by a screen yet. Recipe-detail controls, pending and
+error feedback, and handling stale preview requests remain follow-up UI work.
+
 ## Loading and searching the library
 
 [app/index.tsx](../mobile/app/index.tsx) owns search input, submitted query, filters,
