@@ -1,4 +1,12 @@
-import { createRecipe, deleteRecipe, getRecipe, listRecipes, setRecipeFavorite, updateRecipe } from "@/api/recipes";
+import {
+  createRecipe,
+  deleteRecipe,
+  getRecipe,
+  getRecipeScalePreview,
+  listRecipes,
+  setRecipeFavorite,
+  updateRecipe,
+} from "@/api/recipes";
 import type { ListRecipesOptions } from "@/api/recipes";
 import { getAccessToken } from "@/auth/token-storage";
 
@@ -6,6 +14,8 @@ import type {
   RecipeCreateRequest,
   RecipeDetailResponse,
   RecipeListResponse,
+  RecipeScaleMultiplier,
+  RecipeScalePreviewResponse,
   RecipeUpdateRequest,
 } from "@/types/recipe";
 
@@ -31,6 +41,20 @@ export async function loadRecipe(recipeId: string): Promise<RecipeDetailResponse
   }
 
   return getRecipe(accessToken, recipeId);
+}
+
+/** Load a recipe scaling preview using the stored access token. */
+export async function loadRecipeScalePreview(
+  recipeId: string,
+  multiplier: RecipeScaleMultiplier,
+): Promise<RecipeScalePreviewResponse> {
+  const accessToken = await getAccessToken();
+
+  if (accessToken === null) {
+    throw new Error(TOKEN_ERROR_MESSAGE);
+  }
+
+  return getRecipeScalePreview(accessToken, recipeId, multiplier);
 }
 
 /** Update the favorite status of a recipe using the stored access token. */
