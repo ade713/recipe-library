@@ -258,7 +258,7 @@ export function RecipeDetailScreen({
               </>
             )}
 
-            <RecipeIngredientsSection ingredients={recipe.ingredients} />
+            <RecipeIngredientsSection recipeId={recipe.id} ingredients={recipe.ingredients} />
 
             <Text>{INSTRUCTIONS_HEADER_TEXT}</Text>
             {recipe.steps.length === 0 ? (
