@@ -162,7 +162,21 @@ undefined with an expected-response error. API failures propagate unchanged.
 null credentials before requesting, and delegates to the API helper. Storage
 failures also prevent a request. Neither layer scales ingredients or saves preview
 data. The multiplier union is compile-time checking; backend validation remains
-the runtime boundary. Screen controls and feedback are separate follow-up work.
+the runtime boundary.
+
+RecipeIngredientsSection owns the requested multiplier, successful preview, and
+loading/error feedback. RecipeScaleControls renders one controlled set of 1x/2x/3x
+buttons. Initial 1x and returning to 1x use original text locally; 2x/3x request
+previews without changing saved ingredients or servings. Empty lists have no controls.
+Pending requests disable controls and preserve the last successful display.
+Failures retain that display and offer retry. Effect cleanup ignores late results;
+the detail screen unmounts the section on blur/reload so reopening starts at 1x.
+
+Android verification covered fresh-import scaling, unchanged unsupported lines,
+1x restoration, pending controls, failure/retry, navigation reset, and layout.
+The temporary verification delay has been removed. Older unparsed imports are
+not backfilled; use a fresh supported import with unchanged ingredient text when
+checking scaling.
 
 ```bash
 npm test -- --runInBand src/api/__tests__/recipe-scale-preview.test.ts src/recipes/__tests__/recipe-scale-preview-service.test.ts
@@ -231,7 +245,7 @@ This PR stops at initial ingredients/instructions. Source attribution UI and
 further detail presentation belong in follow-up PRs. Structured ingredient parsing
 now runs during backend import normalization, with unsupported lines remaining
 unparsed. The recipe scaling-preview endpoint and mobile API/service helpers
-are available; portion controls and screen integration remain follow-up work.
+are connected to 1x/2x/3x recipe-detail controls with loading and retry feedback.
 
 The next separate task is shared typed recipe test-fixture builders to reduce
 repetition across suites while preserving test behavior. Keep UI features and

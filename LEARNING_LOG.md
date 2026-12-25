@@ -2059,3 +2059,29 @@ Learned:
 
 Verification: 808 mobile tests across 58 suites and TypeScript pass. No screen
 behavior changed; Android verification will accompany UI integration.
+
+
+## Mobile Recipe Scaling Controls — 2026-12-24
+
+Built:
+
+- A dedicated ingredient section with controlled 1x/2x/3x buttons.
+- Read-only backend previews for 2x/3x and immediate local original-text restoration at 1x.
+- Loading and retry feedback that preserves the last successful display.
+- Component and screen lifecycle coverage for pending/failure behavior and recipe/navigation resets.
+
+Learned:
+
+- Controlled buttons display parent state while the section owns requests and results.
+- Requested and displayed multipliers differ until a preview succeeds.
+- Mapping both ingredient shapes to position/text rows avoids duplicating rendering or accessing fields absent from a union member.
+- A retry counter triggers another effect for the same failed multiplier; it is not a per-multiplier error count.
+- Effect cleanup ignores stale results; unmounting the section also resets its local state on reopening.
+- Existing unparsed recipes are not backfilled by the import parser; fresh supported imports are needed to verify scaling.
+
+Verification: all 826 mobile tests across 61 suites, TypeScript, and whitespace
+checks pass. Android
+verified initial/returning 1x, 2x/3x scaling, unchanged unsupported ingredients,
+pending controls, failure/retry, navigation reset, and layout. Temporary loading
+delay removed after verification. USB port forwarding allowed phone-to-backend
+checks when hotel Wi-Fi prevented direct connectivity.

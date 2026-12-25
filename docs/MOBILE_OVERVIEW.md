@@ -117,10 +117,26 @@ RecipeScaleMultiplier limits typed callers to 1, 2, or 3; the backend enforces
 that range at runtime. RecipeScalePreviewResponse retains the backend's
 recipe_id, multiplier, and ordered ingredient entries containing position,
 original_text, and scaled_text. No arithmetic or response transformation occurs
-in the mobile request layers, and previews are not stored locally.
+in the mobile request layers, and previews are not persisted locally.
 
-These helpers are not called by a screen yet. Recipe-detail controls, pending and
-error feedback, and handling stale preview requests remain follow-up UI work.
+RecipeDetailScreen delegates ingredient display and preview state to
+[RecipeIngredientsSection](../mobile/src/recipes/recipe-ingredients-section.tsx).
+The section starts at 1x using saved original text without a preview request.
+RecipeScaleControls is controlled by the section: one set of 1x/2x/3x buttons
+reports selections and displays the last successful multiplier. Empty ingredient
+lists show an empty message without controls.
+
+Selecting 2x or 3x requests a backend preview. While pending, the previous text
+and selected multiplier remain visible, loading feedback appears, and controls
+are disabled. Failure preserves that display and offers Retry scaling; selecting
+the failed multiplier again also retries. Returning to 1x restores original text
+locally. Scaling changes neither saved ingredients nor servings.
+
+Effect cleanup ignores late request results without cancelling the network call.
+The detail screen clears its loaded recipe on blur and during recipe loading,
+unmounting the ingredient section. Reopening or switching recipes therefore starts
+at 1x with fresh section state. Preview and saved ingredient entries are mapped to
+position/text display rows, keeping stored positions as React keys.
 
 ## Loading and searching the library
 
@@ -337,6 +353,7 @@ a placeholder; the working editor lives on the existing import screen.
 | Current user and authentication status | AuthProvider memory | Provider lifetime. Restarting reconstructs this state using the stored token and the backend. |
 | Loaded recipes and available tags | Screen/hook state | Component lifetime. These are fetched copies of backend records, not a persistent offline database. |
 | Unsaved form inputs, selections, and errors | Form/screen state | Rerenders and failed submissions while the component remains mounted. Unmounting or restarting loses them. |
+| Ingredient scale and preview | RecipeIngredientsSection state | Rerenders and failed preview requests while mounted. Leaving or reloading detail resets to 1x; previews never overwrite saved recipe data. |
 | Import URL and preview | Import screen/form state | Back from a pushed fallback route while that screen remains mounted. Removing the route or restarting loses the preview. |
 | Saved recipes and newly created tags | Backend database | Successful saves survive app restarts and can be fetched again. Creating a tag persists it even if the recipe form is later abandoned. |
 
@@ -484,7 +501,10 @@ resets when loading a recipe's notes or when the section unmounts.
   errors can preserve currently mounted inputs, but that is not durable recovery.
 - Response types are compile-time contracts, not runtime JSON validation. The
   shared HTTP error currently exposes status rather than all backend error details.
-- Cooking-view scaling and a separate desktop frontend remain future work.
+- Ingredient scaling is limited to 1x/2x/3x display previews for confidently parsed,
+  unlocked ingredients. Older unparsed imports and manually entered or edited
+  ingredient lines are not automatically reparsed. Unit conversion, pluralization,
+  and a separate desktop frontend remain future work.
 
 For follow-up scope, consult [roadmap](ROADMAP.md) and
 [app considerations](APP_CONSIDERATIONS.md). Placeholder routes, wireframes, and

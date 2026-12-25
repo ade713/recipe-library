@@ -119,10 +119,11 @@ A pure ingredient parser foundation now supports whole, decimal, fraction, and m
 - Extend unit and countable-name coverage conservatively; unitless egg/eggs, onion/onions, and lemon/lemons now support all existing quantity formats.
 - Consider broader preparation formats beyond the first-comma convention.
 - [x] Integrate structured parsing with import normalization and verify preview/save/reload preservation.
-- Parser results use three-decimal ROUND_HALF_UP storage precision with zero/overflow fallback. Structured scaling now uses exact Fraction values from quantity text for parsed, unlocked ingredients and formats whole/fraction/mixed-number results. Original text is preserved at 1x and for unsupported ingredients. The authenticated recipe preview endpoint now exposes ordered scaling results without saving changes. Cooking-view integration remains a follow-up; unit conversion and pluralization are not implemented.
+- Parser results use three-decimal ROUND_HALF_UP storage precision with zero/overflow fallback. Structured scaling now uses exact Fraction values from quantity text for parsed, unlocked ingredients and formats whole/fraction/mixed-number results. Original text is preserved at 1x and for unsupported ingredients. The authenticated recipe preview endpoint now exposes ordered scaling results without saving changes. Mobile recipe-detail controls now display these previews; unit conversion and pluralization are not implemented.
 - Preserve original ingredient text and mark parsing confidence.
-- Mobile scaling response types and API/service helpers are implemented. Connect them to 1x/2x/3x recipe-detail controls with pending/error feedback and stale-request handling.
-- Leave unclear ingredients unchanged and test the complete import-to-scaling flow.
+- [x] Connect mobile scaling API/service helpers to 1x/2x/3x recipe-detail controls with pending/error feedback and stale-request handling.
+- [x] Verify the import-to-scaling flow on Android, leaving unclear ingredients unchanged and resetting detail to 1x on reopening.
+- Older unparsed imports are not backfilled; manual create/edit parsing remains separate work.
 
 ## Phase 12: Portfolio polish
 
