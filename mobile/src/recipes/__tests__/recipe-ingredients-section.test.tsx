@@ -53,11 +53,15 @@ const makePreview = (multiplier: RecipeScaleMultiplier, scaledText: string): Rec
   ],
 });
 
+const renderRecipeIngredientsSection = async (ingredients: RecipeIngredient[] = [FLOUR, SALT]) => {
+  return await render(<RecipeIngredientsSection recipeId={RECIPE_ID} ingredients={ingredients} />);
+};
+
 describe("RecipeIngredientsSection", () => {
   it("shows the heading and original text for parsed and unparsed ingredients", async () => {
     const loadMock = jest.spyOn(recipeService, "loadRecipeScalePreview");
 
-    await render(<RecipeIngredientsSection recipeId={RECIPE_ID} ingredients={[FLOUR, SALT]} />);
+    await renderRecipeIngredientsSection();
 
     expect(screen.getByText(INGREDIENTS_HEADER_TEXT)).toBeTruthy();
     expect(screen.getByText(FLOUR.original_text)).toBeTruthy();
@@ -70,7 +74,7 @@ describe("RecipeIngredientsSection", () => {
   it("shows the heading and empty feedback when there are no ingredients", async () => {
     const loadMock = jest.spyOn(recipeService, "loadRecipeScalePreview");
 
-    await render(<RecipeIngredientsSection recipeId={RECIPE_ID} ingredients={[]} />);
+    await renderRecipeIngredientsSection([]);
 
     expect(screen.getByText(INGREDIENTS_HEADER_TEXT)).toBeTruthy();
     expect(screen.getByText(NO_INGREDIENTS_TEXT)).toBeTruthy();
@@ -79,7 +83,7 @@ describe("RecipeIngredientsSection", () => {
   });
 
   it("updates the displayed ingredients when props change", async () => {
-    const view = await render(<RecipeIngredientsSection recipeId={RECIPE_ID} ingredients={[FLOUR]} />);
+    const view = await renderRecipeIngredientsSection([FLOUR]);
 
     expect(screen.getByText(FLOUR.original_text)).toBeTruthy();
 
@@ -102,7 +106,7 @@ describe("RecipeIngredientsSection", () => {
         .spyOn(recipeService, "loadRecipeScalePreview")
         .mockResolvedValue(makePreview(multiplier, scaledText));
 
-      await render(<RecipeIngredientsSection recipeId={RECIPE_ID} ingredients={ingredients} />);
+      await renderRecipeIngredientsSection(ingredients);
 
       await fireEvent.press(screen.getByRole("button", { name: `Scale ${multiplier}x` }));
 
@@ -121,7 +125,7 @@ describe("RecipeIngredientsSection", () => {
       .spyOn(recipeService, "loadRecipeScalePreview")
       .mockResolvedValue(makePreview(2, FLOUR_INGREDIENT_2X));
 
-    await render(<RecipeIngredientsSection recipeId={RECIPE_ID} ingredients={[FLOUR, SALT]} />);
+    await renderRecipeIngredientsSection();
 
     await fireEvent.press(screen.getByRole("button", { name: SCALE_2X_LABEL }));
     await screen.findByText(FLOUR_INGREDIENT_2X);
@@ -141,7 +145,7 @@ describe("RecipeIngredientsSection", () => {
     });
     const loadMock = jest.spyOn(recipeService, "loadRecipeScalePreview").mockReturnValue(pendingPreview);
 
-    await render(<RecipeIngredientsSection recipeId={RECIPE_ID} ingredients={[FLOUR, SALT]} />);
+    await renderRecipeIngredientsSection();
 
     await fireEvent.press(screen.getByRole("button", { name: SCALE_2X_LABEL }));
 
@@ -173,7 +177,7 @@ describe("RecipeIngredientsSection", () => {
       .mockRejectedValueOnce(new Error(NETWORK_ERROR_MESSAGE))
       .mockReturnValueOnce(pendingRetry);
 
-    await render(<RecipeIngredientsSection recipeId={RECIPE_ID} ingredients={[FLOUR, SALT]} />);
+    await renderRecipeIngredientsSection();
 
     await fireEvent.press(screen.getByRole("button", { name: SCALE_2X_LABEL }));
     await screen.findByText(FLOUR_INGREDIENT_2X);
@@ -207,7 +211,7 @@ describe("RecipeIngredientsSection", () => {
       .mockRejectedValueOnce(new Error(NETWORK_ERROR_MESSAGE))
       .mockResolvedValueOnce(makePreview(2, FLOUR_INGREDIENT_2X));
 
-    await render(<RecipeIngredientsSection recipeId={RECIPE_ID} ingredients={[FLOUR, SALT]} />);
+    await renderRecipeIngredientsSection();
 
     await fireEvent.press(screen.getByRole("button", { name: SCALE_2X_LABEL }));
     await screen.findByText(SCALE_ERROR_MESSAGE);
