@@ -369,8 +369,8 @@ rounds beyond the maximum and is rejected.
 
 Successful parsing stores the rounded value in its result without changing
 quantity_text or original_text: `1/3` remains the quantity text while the numeric
-result is 0.333. Future exact scaling should use validated quantity text rather
-than multiply that rounded approximation. Fraction-based scaling and display
+result is 0.333. Exact scaling uses validated quantity text rather
+than multiplying that rounded approximation. Fraction-based scaling and display
 formatting are not implemented by this helper. This prepares parser results for
 storage; it does not add validation to existing create/edit request paths.
 
@@ -413,8 +413,8 @@ rounding. The mixed-number branch reuses the single-token path for its fractiona
 part. This helper does not enforce database precision, parse ingredient names,
 check parse status or scale locks, or mutate saved data. The structured scaling
 service below applies eligibility rules before using it; a valid quantity alone
-is insufficient. The recipe preview endpoint uses these helpers; the cooking UI
-is not connected yet.
+is insufficient. The recipe preview endpoint uses these helpers and supplies
+the mobile recipe-detail scaling controls.
 
 [ingredient_scaling.py](../backend/app/services/ingredient_scaling.py) takes an
 IngredientDraft and returns display text without changing the input or database.
@@ -456,14 +456,15 @@ Endpoint tests cover ownership, authentication, multiplier validation, ordering,
 exact arithmetic, and unchanged data after a fresh detail request.
 
 The older `/ingredients/scale-preview` endpoint remains a separate leading-text
-utility. Mobile cooking controls and integration with the recipe preview endpoint
-remain follow-up work.
+utility. Mobile recipe-detail controls request this recipe endpoint for 2x/3x
+display previews and restore saved original text locally at 1x. The mobile section
+keeps previews in component state; these requests do not persist a chosen scale.
 
 ## Known limitations and planned boundaries
 
 - Ingredient parsing during import supports only the grammar described above.
-  Manual create/edit parsing and cooking-view scaling remain follow-up work; the
-  leading-quantity scaler operates independently.
+  Manual create/edit parsing and backfilling older unparsed ingredients are not
+  implemented; the leading-quantity scaler operates independently.
 - Authentication issues expiring access tokens without a refresh-token workflow.
   Logout does not revoke an issued token, so client deletion is not server revocation.
 - Import previews depend on external page accessibility and supported recipe data.
