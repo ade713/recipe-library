@@ -102,15 +102,37 @@ already-issued token on the server.
 sequenceDiagram
     participant Client
     participant Route as Recipe route
+    participant Prep as Manual recipe preparation
     participant Repo as Recipe repository
     participant DB as Database
     Client->>Route: POST /recipes with RecipeCreate
-    Route->>Repo: create_recipe(session, user_id, payload)
+    Route->>Prep: prepare_manual_recipe(payload)
+    Prep-->>Route: Prepared payload
+    Route->>Repo: create_recipe(session, user_id, prepared_payload)
     Repo->>DB: Add recipe, children, and tag relationships, then flush
     Repo-->>Route: Recipe object
     Route->>DB: Commit and refresh
     Route-->>Client: 201 RecipeRead
 ```
+
+Before persistence, [manual_recipe_preparation.py](../backend/app/services/manual_recipe_preparation.py)
+prepares text-only ingredients through the shared
+[normalize_ingredient](../backend/app/services/ingredient_normalizer.py) helper.
+That helper maps conservative parser results into IngredientDraft objects and is
+also used by import normalization. Unsupported text remains unparsed; original
+text, supplied positions, list order, and optional/scale-lock flags are preserved.
+
+An ingredient is text-only when none of quantity, quantity_text, unit, name,
+preparation_note, or parse_status was explicitly supplied. Pydantic's
+model_fields_set distinguishes omitted defaults from explicit null or unparsed
+values. Any supplied parsing field preserves the entire ingredient as submitted.
+Preparation returns a recipe copy with only its ingredient list replaced; it
+neither mutates the submitted data nor performs database work. model_copy updates
+are not revalidated, so the helper supplies IngredientDraft objects directly.
+
+This preparation runs only in the manual creation route. Reviewed import saving
+continues to persist submitted metadata through the shared repository without
+reparsing it. Recipe updates do not invoke preparation.
 
 In [recipe_repository.create_recipe](../backend/app/repositories/recipe_repository.py),
 scalar fields such as title and description populate the recipe itself. Ingredients,
@@ -390,9 +412,10 @@ Preview, save, and fresh recipe-detail response coverage verifies metadata survi
 this flow. No additional parsing runs during save, and editing ingredient text is
 a separate concern from preserving unchanged preview metadata.
 
-Manual create/edit paths and the existing leading-quantity scaler do not call this
-parser. Additional countable names and units, broader preparation parsing, and
-cooking-view integration remain separate work.
+Manual creation reuses the same parser through ingredient normalization for
+text-only inputs. Recipe updates and the existing leading-quantity scaler do not
+call it. Additional countable names and units and broader preparation parsing
+remain separate work.
 
 ### Exact quantity text and structured scaling
 
@@ -462,9 +485,10 @@ keeps previews in component state; these requests do not persist a chosen scale.
 
 ## Known limitations and planned boundaries
 
-- Ingredient parsing during import supports only the grammar described above.
-  Manual create/edit parsing and backfilling older unparsed ingredients are not
-  implemented; the leading-quantity scaler operates independently.
+- Ingredient parsing during import and text-only manual creation supports only
+  the grammar described above. Reparsing recipe edits and backfilling older
+  unparsed ingredients are not implemented; the leading-quantity scaler operates
+  independently.
 - Authentication issues expiring access tokens without a refresh-token workflow.
   Logout does not revoke an issued token, so client deletion is not server revocation.
 - Import previews depend on external page accessibility and supported recipe data.

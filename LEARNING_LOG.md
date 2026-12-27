@@ -2085,3 +2085,27 @@ verified initial/returning 1x, 2x/3x scaling, unchanged unsupported ingredients,
 pending controls, failure/retry, navigation reset, and layout. Temporary loading
 delay removed after verification. USB port forwarding allowed phone-to-backend
 checks when hotel Wi-Fi prevented direct connectivity.
+
+
+## Manual Recipe Ingredient Parsing — 2026-12-27
+
+Built:
+
+- Extracted shared ingredient normalization from the import normalizer.
+- Added pure preparation helpers for text-only manual ingredients and recipe payloads.
+- Connected preparation only to manual creation, preserving reviewed import metadata.
+- Covered explicit defaults, supplied metadata, flags, nonmutation, mixed/empty lists, and create/reload/scaling behavior.
+
+Learned:
+
+- model_fields_set distinguishes omitted defaults from explicitly supplied None values.
+- Set intersection detects any supplied parsing field; commas separate set members, while adjacent string literals concatenate.
+- Normalizing creates a new ingredient object, allowing flag assignment without mutating the original.
+- model_copy(update=...) preserves other recipe fields but does not validate replacement values.
+- Preparing original ingredient objects before dumping/revalidating preserves supplied-field information.
+- Reloading before scaling verifies persistence beyond the creation response.
+
+Verification: all 522 backend tests pass; Ruff lint/format and targeted mypy pass.
+Android verified new manual recipe creation, exact 3x scaling, unchanged unsupported
+text, local 1x restoration, and scaling after reopening. Edited ingredients and
+older unparsed recipes are not automatically reparsed.
