@@ -38,6 +38,17 @@ PATCH  /recipes/{recipe_id}
 DELETE /recipes/{recipe_id}
 ```
 
+`POST /recipes` prepares text-only ingredients before saving. When quantity,
+quantity_text, unit, name, preparation_note, and parse_status are all omitted,
+the backend parses original_text conservatively and persists the resulting
+metadata. Positions, original text, is_optional, and scale_locked are preserved;
+unsupported lines remain unparsed. Supplying any parsing field, including an
+explicit null or parse_status of unparsed, preserves the whole ingredient's
+submitted metadata. Other recipe fields are unchanged by preparation.
+
+This behavior applies only to manual creation. PATCH updates and reviewed import
+saving do not reparse ingredients, and existing recipes are not backfilled.
+
 `GET /recipes` supports user-scoped search, filters, and sorting:
 
 ```text

@@ -175,8 +175,9 @@ the detail screen unmounts the section on blur/reload so reopening starts at 1x.
 Android verification covered fresh-import scaling, unchanged unsupported lines,
 1x restoration, pending controls, failure/retry, navigation reset, and layout.
 The temporary verification delay has been removed. Older unparsed imports are
-not backfilled; use a fresh supported import with unchanged ingredient text when
-checking scaling.
+not backfilled. New manual recipes also parse supported ingredient text on the
+backend during creation. Verify scaling with a new manual recipe or a fresh import;
+editing ingredient text still resets metadata without reparsing it.
 
 ```bash
 npm test -- --runInBand src/api/__tests__/recipe-scale-preview.test.ts src/recipes/__tests__/recipe-scale-preview-service.test.ts

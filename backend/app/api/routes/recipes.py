@@ -20,6 +20,7 @@ from app.schemas.recipe import (
     RecipeUpdate,
 )
 from app.schemas.scaling import RecipeScalePreviewResponse
+from app.services.manual_recipe_preparation import prepare_manual_recipe
 from app.services.recipe_scaling import build_recipe_scale_preview
 
 router = APIRouter()
@@ -66,10 +67,11 @@ def create_recipe(
 ) -> Recipe:
     """Save a manually entered recipe for the current user."""
     try:
+        prepared_payload = prepare_manual_recipe(payload)
         recipe = create_recipe_record(
             session,
             user_id=current_user.id,
-            payload=payload,
+            payload=prepared_payload,
         )
         session.commit()
         session.refresh(recipe)

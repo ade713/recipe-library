@@ -183,6 +183,12 @@ combines the submitted form values with selected tag names. The service returns
 the saved recipe, whose ID determines the detail destination. Replacing the create
 route prevents Back from reopening a completed creation form.
 
+Ingredient rows submit position and original_text. The backend now parses these
+text-only rows using the same conservative parser as imports, so newly created
+manual recipes can scale supported quantities after saving and reloading. Parsing
+and exact scaling stay on the backend. Unsupported text remains unchanged;
+editing ingredient text still resets metadata without automatically reparsing it.
+
 The form handles submission errors and preserves entered values for retry. A
 screen-level saving flag also disables tag interactions, while the form's own
 pending state disables its fields and row controls. Tag creation is a separate
@@ -502,8 +508,8 @@ resets when loading a recipe's notes or when the section unmounts.
 - Response types are compile-time contracts, not runtime JSON validation. The
   shared HTTP error currently exposes status rather than all backend error details.
 - Ingredient scaling is limited to 1x/2x/3x display previews for confidently parsed,
-  unlocked ingredients. Older unparsed imports and manually entered or edited
-  ingredient lines are not automatically reparsed. Unit conversion, pluralization,
+  unlocked ingredients. Older unparsed recipes and edited ingredient lines are
+  not automatically reparsed; new text-only manual ingredients are parsed on creation. Unit conversion, pluralization,
   and a separate desktop frontend remain future work.
 
 For follow-up scope, consult [roadmap](ROADMAP.md) and
