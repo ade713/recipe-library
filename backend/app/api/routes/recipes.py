@@ -20,7 +20,7 @@ from app.schemas.recipe import (
     RecipeUpdate,
 )
 from app.schemas.scaling import RecipeScalePreviewResponse
-from app.services.manual_recipe_preparation import prepare_manual_recipe
+from app.services.manual_recipe_preparation import prepare_manual_recipe, prepare_recipe_update
 from app.services.recipe_scaling import build_recipe_scale_preview
 
 router = APIRouter()
@@ -145,11 +145,12 @@ def update_recipe(
     Return 404 if recipe is unavailable.
     """
     try:
+        prepared_payload = prepare_recipe_update(payload)
         recipe = update_recipe_record(
             session,
             user_id=current_user.id,
             recipe_id=recipe_id,
-            payload=payload,
+            payload=prepared_payload,
         )
 
         if recipe is None:

@@ -124,7 +124,9 @@ A pure ingredient parser foundation now supports whole, decimal, fraction, and m
 - [x] Connect mobile scaling API/service helpers to 1x/2x/3x recipe-detail controls with pending/error feedback and stale-request handling.
 - [x] Verify the import-to-scaling flow on Android, leaving unclear ingredients unchanged and resetting detail to 1x on reopening.
 - [x] Reuse ingredient normalization for text-only manual creation, preserving explicit metadata and flags; verify create/reload/scaling through the API and Android.
-- Older unparsed recipes are not backfilled; reparsing edited ingredients remains separate work.
+- [x] Add backend PATCH preparation for text-only ingredient rows, preserving explicit metadata, omitted fields, and null/empty clearing semantics.
+- Adapt mobile editing payloads to omit parsing metadata for new/changed rows while preserving unchanged rows and import-review behavior.
+- Older unparsed recipes are not backfilled.
 
 ## Phase 12: Portfolio polish
 

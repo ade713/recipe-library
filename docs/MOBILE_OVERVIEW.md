@@ -216,6 +216,13 @@ allowed scalar, and an explicit empty collection clears that collection. In
 particular, unavailable tag selections must not be mistaken for an intentional
 empty selection.
 
+The backend PATCH endpoint can now parse ingredient rows when all parsing metadata
+is omitted. The current shared edit formatter still sends explicit null metadata
+and unparsed status for changed/new rows, so those rows remain unparsed. The mobile
+payload adaptation is a follow-up; it must retain metadata for unchanged rows and
+account for the form's reuse in import review. Backend support alone does not
+change the current mobile editing behavior.
+
 [The edit route](../mobile/app/recipes/[id]/edit.tsx) handles successful saves with
 `router.dismissTo` for the saved recipe's detail route. This returns to an existing
 detail entry when present, avoiding an extra stale detail screen on the stack.

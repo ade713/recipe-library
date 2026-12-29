@@ -2109,3 +2109,25 @@ Verification: all 522 backend tests pass; Ruff lint/format and targeted mypy pas
 Android verified new manual recipe creation, exact 3x scaling, unchanged unsupported
 text, local 1x restoration, and scaling after reopening. Edited ingredients and
 older unparsed recipes are not automatically reparsed.
+
+
+## Recipe Update Ingredient Parsing — 2026-12-29
+
+Built:
+
+- PATCH preparation reusing the existing text-only ingredient preparation helper.
+- Preservation of field presence, supplied metadata, flags, and other recipe fields.
+- Route integration with unchanged ownership and transaction handling.
+- Coverage for omitted/null/empty ingredients and update/reload/scaling persistence.
+
+Learned:
+
+- Omitted ingredients preserve saved rows; explicit null or [] clears the collection.
+- A supplied ingredient list replaces the collection rather than patching individual rows.
+- Explicit quantity=None requests metadata preservation, even when original_text could be parsed.
+- Backend parsing support does not change mobile behavior until new/changed rows omit parsing fields.
+- Reloading before scaling verifies persistence; reloading afterward verifies previews do not mutate saved data.
+
+Verification: all 530 backend tests pass. Targeted Ruff lint/format and mypy pass.
+Mobile payload adaptation and import-review compatibility remain a separate PR;
+no new Android verification applies to this backend-only milestone.

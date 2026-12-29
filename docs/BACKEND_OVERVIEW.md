@@ -130,9 +130,9 @@ Preparation returns a recipe copy with only its ingredient list replaced; it
 neither mutates the submitted data nor performs database work. model_copy updates
 are not revalidated, so the helper supplies IngredientDraft objects directly.
 
-This preparation runs only in the manual creation route. Reviewed import saving
-continues to persist submitted metadata through the shared repository without
-reparsing it. Recipe updates do not invoke preparation.
+Manual creation and recipe updates invoke their respective preparation helpers
+before calling the repository. Reviewed import saving continues to persist
+submitted metadata through the shared repository without reparsing it.
 
 In [recipe_repository.create_recipe](../backend/app/repositories/recipe_repository.py),
 scalar fields such as title and description populate the recipe itself. Ingredients,
@@ -159,6 +159,19 @@ not need the entire recipe.
 same owner-scoped lookup. The repository uses `exclude_unset=True` for scalar
 fields and `model_fields_set` for collections. This preserves the distinction
 between omitting a field and intentionally changing it.
+
+Before the repository call, prepare_recipe_update reuses prepare_manual_ingredient
+for supplied ingredient lists. A None value returns the original payload, keeping
+model_fields_set intact so omission and explicit null retain their different
+meanings. Lists, including [], are placed into a model copy without changing other
+fields or mutating the input. Text-only rows use the shared parser; any explicitly
+supplied parsing metadata is preserved under the same contract as creation.
+Ingredient positions/order and optional/scale-lock flags are retained.
+
+Explicit ingredients null or [] clears the relationship; omission leaves it
+unchanged. Integration coverage checks parsed metadata after reload, exact scaling
+from persisted data, and unchanged saved ingredients after a preview. Preparation
+does not change ownership lookup or commit/rollback handling.
 
 For example, omitting `description` preserves its stored value; supplying null
 clears it where allowed by the schema. Omitting `steps` leaves the saved steps
@@ -412,9 +425,9 @@ Preview, save, and fresh recipe-detail response coverage verifies metadata survi
 this flow. No additional parsing runs during save, and editing ingredient text is
 a separate concern from preserving unchanged preview metadata.
 
-Manual creation reuses the same parser through ingredient normalization for
-text-only inputs. Recipe updates and the existing leading-quantity scaler do not
-call it. Additional countable names and units and broader preparation parsing
+Manual creation and recipe updates reuse the same parser through ingredient
+normalization for text-only inputs. The existing leading-quantity scaler operates
+independently. Additional countable names and units and broader preparation parsing
 remain separate work.
 
 ### Exact quantity text and structured scaling
@@ -485,9 +498,10 @@ keeps previews in component state; these requests do not persist a chosen scale.
 
 ## Known limitations and planned boundaries
 
-- Ingredient parsing during import and text-only manual creation supports only
-  the grammar described above. Reparsing recipe edits and backfilling older
-  unparsed ingredients are not implemented; the leading-quantity scaler operates
+- Ingredient parsing during import and text-only creation/updates supports only
+  the grammar described above. The mobile editor still submits explicit parsing
+  metadata, so its new/changed rows do not yet opt into backend parsing. Older
+  unparsed ingredients are not backfilled; the leading-quantity scaler operates
   independently.
 - Authentication issues expiring access tokens without a refresh-token workflow.
   Logout does not revoke an issued token, so client deletion is not server revocation.
