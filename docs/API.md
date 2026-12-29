@@ -46,8 +46,16 @@ unsupported lines remain unparsed. Supplying any parsing field, including an
 explicit null or parse_status of unparsed, preserves the whole ingredient's
 submitted metadata. Other recipe fields are unchanged by preparation.
 
-This behavior applies only to manual creation. PATCH updates and reviewed import
-saving do not reparse ingredients, and existing recipes are not backfilled.
+`PATCH /recipes/{recipe_id}` applies the same parsing rule to supplied ingredient
+rows. Omitted ingredients leave the saved list unchanged; explicit null or []
+clears it. A supplied list replaces all ingredient rows rather than merging
+individual rows. Each row requires position and original_text; omitted row
+metadata receives defaults or parser results, not values from an old saved row.
+Explicit parsing metadata is preserved, including null values.
+
+Reviewed import saving does not invoke preparation, and existing recipes are not
+backfilled. The mobile editor still sends explicit metadata for changed/new rows;
+a separate mobile payload change is needed to opt those rows into parsing.
 
 `GET /recipes` supports user-scoped search, filters, and sorting:
 

@@ -177,7 +177,9 @@ Android verification covered fresh-import scaling, unchanged unsupported lines,
 The temporary verification delay has been removed. Older unparsed imports are
 not backfilled. New manual recipes also parse supported ingredient text on the
 backend during creation. Verify scaling with a new manual recipe or a fresh import;
-editing ingredient text still resets metadata without reparsing it.
+editing ingredient text still resets metadata without reparsing it. Backend PATCH
+now supports text-only parsing, but the mobile editor must first stop sending
+explicit parsing defaults for new/changed rows. That adaptation remains separate.
 
 ```bash
 npm test -- --runInBand src/api/__tests__/recipe-scale-preview.test.ts src/recipes/__tests__/recipe-scale-preview-service.test.ts
