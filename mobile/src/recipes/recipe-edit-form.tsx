@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
-import type { RecipeIngredient, RecipeStep, RecipeTip } from "@/types/recipe";
+import type { RecipeCreateIngredient, RecipeIngredient, RecipeStep, RecipeTip } from "@/types/recipe";
 
 import { formatEditedIngredients } from "./format-edited-ingredients";
 import { RecipeFormTextRow } from "./recipe-form-text-row";
@@ -52,7 +52,7 @@ export type RecipeEditFormValues = {
   total_time_minutes: number | null;
   base_servings: number | null;
   servings_unit: string | null;
-  ingredients: RecipeIngredient[];
+  ingredients: RecipeCreateIngredient[];
   steps: RecipeStep[];
   tips: RecipeTip[];
   is_favorite: boolean;
