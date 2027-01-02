@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
-import type { RecipeCreateIngredient, RecipeIngredient, RecipeStep, RecipeTip } from "@/types/recipe";
+import type { RecipeIngredient, RecipeIngredientInput, RecipeStep, RecipeTip } from "@/types/recipe";
 
 import { formatEditedIngredients } from "./format-edited-ingredients";
 import { RecipeFormTextRow } from "./recipe-form-text-row";
@@ -52,7 +52,7 @@ export type RecipeEditFormValues = {
   total_time_minutes: number | null;
   base_servings: number | null;
   servings_unit: string | null;
-  ingredients: RecipeCreateIngredient[];
+  ingredients: RecipeIngredientInput[];
   steps: RecipeStep[];
   tips: RecipeTip[];
   is_favorite: boolean;
@@ -71,6 +71,7 @@ type RecipeEditFormProps = {
   initialSteps?: RecipeStep[];
   initialTips?: RecipeTip[];
   initialIsFavorite?: boolean;
+  requestIngredientParsing?: boolean;
   saveDisabled?: boolean;
   saveErrorMessage?: string;
   saveLabel?: string;
@@ -132,6 +133,7 @@ export function RecipeEditForm({
   initialIngredients = [],
   initialSteps = [],
   initialTips = [],
+  requestIngredientParsing = false,
   saveDisabled = false,
   saveErrorMessage = SAVE_UPDATE_ERROR_MESSAGE,
   saveLabel = SAVE_LABEL,
@@ -245,7 +247,9 @@ export function RecipeEditForm({
         section_title: step.section_title ?? null,
       }));
 
-    const formattedIngredients = formatEditedIngredients(currentIngredients);
+    const formattedIngredients = formatEditedIngredients(currentIngredients, {
+      requestParsing: requestIngredientParsing,
+    });
 
     const formattedTips = currentTips
       .filter((tip) => tip.text.trim().length > 0)

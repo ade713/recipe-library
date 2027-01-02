@@ -1,4 +1,4 @@
-import type { RecipeCreateIngredient, RecipeIngredient } from "@/types/recipe";
+import type { RecipeIngredient, RecipeIngredientInput } from "@/types/recipe";
 
 export type FormIngredientRow = {
   id: number;
@@ -20,7 +20,7 @@ const ingredientDefaults = {
 export function formatEditedIngredients(
   rows: FormIngredientRow[],
   options: { requestParsing?: boolean } = {},
-): RecipeCreateIngredient[] {
+): RecipeIngredientInput[] {
   const formattedIngredients = rows
     .filter((row) => row.text.trim().length > 0)
     .map((row, index) => {
