@@ -499,8 +499,9 @@ keeps previews in component state; these requests do not persist a chosen scale.
 ## Known limitations and planned boundaries
 
 - Ingredient parsing during import and text-only creation/updates supports only
-  the grammar described above. The mobile editor still submits explicit parsing
-  metadata, so its new/changed rows do not yet opt into backend parsing. Older
+  the grammar described above. The mobile saved-recipe editor omits parsing
+  metadata for new/changed rows and preserves it for unchanged rows. Import review
+  continues to submit explicit defaults for changed/new rows. Older unchanged
   unparsed ingredients are not backfilled; the leading-quantity scaler operates
   independently.
 - Authentication issues expiring access tokens without a refresh-token workflow.

@@ -2131,3 +2131,27 @@ Learned:
 Verification: all 530 backend tests pass. Targeted Ruff lint/format and mypy pass.
 Mobile payload adaptation and import-review compatibility remain a separate PR;
 no new Android verification applies to this backend-only milestone.
+
+
+## Mobile Edited Ingredient Parsing — 2027-01-02
+
+Built:
+
+- Opt-in formatter behavior omitting parsing metadata for new/changed ingredients.
+- Shared form prop enabled only by saved-recipe editing, preserving import review.
+- RecipeIngredientInput naming for shared creation/update input shapes.
+- Coverage for exact submitted fields, preserved metadata/flags, blank rows, and failure/retry.
+
+Learned:
+
+- Explicit null parsing fields request preservation; omission allows backend parsing.
+- Unchanged or restored text retains snapshots instead of being reinterpreted.
+- The phone prepares payloads; the backend performs parsing after submission.
+- Shared components can preserve existing callers through an opt-in default.
+
+Android verified edited/new ingredient scaling, unsupported text, reopening,
+restored text, failure/retry, and import-review behavior. Older unchanged unparsed
+ingredients remain unchanged; no backfill is performed.
+
+Verification: all 834 mobile tests across 61 suites, TypeScript, and whitespace
+checks pass. No temporary verification code remains.
