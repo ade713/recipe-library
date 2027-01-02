@@ -165,7 +165,20 @@ describe("ImportRecipeScreen", () => {
       preview.import_id,
       expect.objectContaining({
         title: reviewedTitle,
-        ingredients: [expect.objectContaining({ original_text: reviewedIngredient })],
+        ingredients: [
+          {
+            position: 1,
+            original_text: reviewedIngredient,
+            quantity: null,
+            quantity_text: null,
+            unit: null,
+            name: null,
+            preparation_note: null,
+            is_optional: false,
+            scale_locked: false,
+            parse_status: "unparsed",
+          },
+        ],
       }),
     );
     expect(screen.queryByText(saveErrorMessage)).toBeNull();
