@@ -261,6 +261,7 @@ export function RecipeEditScreen({ recipeId, headerHeight = 0, onSaved }: Recipe
               initialSteps={recipe.steps}
               initialTips={recipe.tips}
               initialIsFavorite={recipe.is_favorite}
+              requestIngredientParsing={true}
               saveDisabled={isCreatingTag}
               onSubmit={handleSaveChanges}
             />

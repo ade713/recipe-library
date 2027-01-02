@@ -54,8 +54,9 @@ metadata receives defaults or parser results, not values from an old saved row.
 Explicit parsing metadata is preserved, including null values.
 
 Reviewed import saving does not invoke preparation, and existing recipes are not
-backfilled. The mobile editor still sends explicit metadata for changed/new rows;
-a separate mobile payload change is needed to opt those rows into parsing.
+backfilled. The mobile saved-recipe editor omits parsing fields for new/changed
+rows to request parsing and preserves metadata for unchanged rows. Import review
+keeps its explicit defaults for changed/new ingredients.
 
 `GET /recipes` supports user-scoped search, filters, and sorting:
 

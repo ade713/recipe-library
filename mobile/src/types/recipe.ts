@@ -98,7 +98,7 @@ export type RecipeTip = {
   tip: string;
 };
 
-export type RecipeCreateIngredient = Pick<RecipeIngredient, "position" | "original_text"> &
+export type RecipeIngredientInput = Pick<RecipeIngredient, "position" | "original_text"> &
   Partial<Omit<RecipeIngredient, "position" | "original_text">>;
 
 export type RecipeCreateStep = Pick<RecipeStep, "position" | "instruction"> &
@@ -118,7 +118,7 @@ export type RecipeCreateRequest = {
   base_servings?: number;
   servings_unit?: string;
   is_favorite?: boolean;
-  ingredients?: RecipeCreateIngredient[];
+  ingredients?: RecipeIngredientInput[];
   steps?: RecipeCreateStep[];
   tips?: {
     position: number;
@@ -137,7 +137,7 @@ export type RecipeUpdateRequest = {
   total_time_minutes?: number | null;
   base_servings?: number | null;
   servings_unit?: string | null;
-  ingredients?: RecipeIngredient[];
+  ingredients?: RecipeIngredientInput[];
   steps?: RecipeStep[];
   tips?: RecipeTip[];
   is_favorite?: boolean;

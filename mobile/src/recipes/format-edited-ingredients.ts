@@ -1,4 +1,4 @@
-import type { RecipeIngredient } from "@/types/recipe";
+import type { RecipeIngredient, RecipeIngredientInput } from "@/types/recipe";
 
 export type FormIngredientRow = {
   id: number;
@@ -17,7 +17,10 @@ const ingredientDefaults = {
   parse_status: "unparsed",
 };
 
-export function formatEditedIngredients(rows: FormIngredientRow[]): RecipeIngredient[] {
+export function formatEditedIngredients(
+  rows: FormIngredientRow[],
+  options: { requestParsing?: boolean } = {},
+): RecipeIngredientInput[] {
   const formattedIngredients = rows
     .filter((row) => row.text.trim().length > 0)
     .map((row, index) => {
@@ -25,11 +28,24 @@ export function formatEditedIngredients(rows: FormIngredientRow[]): RecipeIngred
       const text = row.text.trim();
 
       if (row.savedIngredient === null) {
+        if (options.requestParsing) {
+          return { position, original_text: text, is_optional: false, scale_locked: false };
+        }
+
         return { ...ingredientDefaults, position, original_text: text };
       }
 
       if (text === row.savedIngredient.original_text.trim()) {
         return { ...row.savedIngredient, position, original_text: text };
+      }
+
+      if (options.requestParsing) {
+        return {
+          position,
+          original_text: text,
+          is_optional: row.savedIngredient.is_optional,
+          scale_locked: row.savedIngredient.scale_locked,
+        };
       }
 
       return {

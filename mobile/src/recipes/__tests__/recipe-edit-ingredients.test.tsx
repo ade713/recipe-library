@@ -30,9 +30,16 @@ const SECOND: RecipeIngredient = {
   preparation_note: null,
 };
 
-const renderForm = async (initialIngredients = [SAVED]) => {
+const renderForm = async (initialIngredients = [SAVED], requestIngredientParsing = false) => {
   const onSubmit = jest.fn().mockResolvedValue(undefined);
-  await render(<RecipeEditForm initialTitle='Soup' initialIngredients={initialIngredients} onSubmit={onSubmit} />);
+  await render(
+    <RecipeEditForm
+      initialTitle='Soup'
+      initialIngredients={initialIngredients}
+      requestIngredientParsing={requestIngredientParsing}
+      onSubmit={onSubmit}
+    />,
+  );
 
   return onSubmit;
 };
@@ -41,6 +48,29 @@ const save = async () => {
 };
 
 describe("RecipeEditForm ingredients", () => {
+  it("requests parsing for new and changed rows while preserving unchanged ingredient metadata", async () => {
+    const changedText = "  3 cups carrots  ";
+    const newText = "  1/3 cup flour  ";
+    const thirdIngredientLabel = "Ingredient 3";
+    const onSubmit = await renderForm([SAVED, SECOND], true);
+
+    await fireEvent.changeText(screen.getByLabelText(INGREDIENT_LABEL_1), changedText);
+    await fireEvent.press(screen.getByRole("button", { name: ADD_INGREDIENT_LABEL }));
+    await fireEvent.changeText(screen.getByLabelText(thirdIngredientLabel), newText);
+
+    expect(screen.getByLabelText(INGREDIENT_LABEL_1)).toHaveDisplayValue(changedText);
+    expect(screen.getByLabelText(thirdIngredientLabel)).toHaveDisplayValue(newText);
+
+    await save();
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0].ingredients).toStrictEqual([
+      { position: 1, original_text: changedText.trim(), is_optional: true, scale_locked: true },
+      SECOND,
+      { position: 3, original_text: newText.trim(), is_optional: false, scale_locked: false },
+    ]);
+  });
+
   it("locks ingredient controls while saving and preserves the draft and snapshot for retry", async () => {
     const editedText = "  3 cups carrots  ";
     const newText = "  Salt to taste  ";

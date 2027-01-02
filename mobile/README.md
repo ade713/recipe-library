@@ -177,9 +177,13 @@ Android verification covered fresh-import scaling, unchanged unsupported lines,
 The temporary verification delay has been removed. Older unparsed imports are
 not backfilled. New manual recipes also parse supported ingredient text on the
 backend during creation. Verify scaling with a new manual recipe or a fresh import;
-editing ingredient text still resets metadata without reparsing it. Backend PATCH
-now supports text-only parsing, but the mobile editor must first stop sending
-explicit parsing defaults for new/changed rows. That adaptation remains separate.
+saved-recipe editing now requests backend parsing for new/changed rows while
+retaining unchanged metadata. RecipeEditScreen opts into requestIngredientParsing;
+the shared form forwards it to the formatter only at submission. New/changed rows
+omit parsing metadata and preserve flags, with false flags for new rows. Failed
+saves retain the draft for retry. Import review leaves the option disabled and
+keeps its explicit null/unparsed defaults. RecipeIngredientInput is shared by
+creation/update payloads; loaded ingredients retain the full response type.
 
 ```bash
 npm test -- --runInBand src/api/__tests__/recipe-scale-preview.test.ts src/recipes/__tests__/recipe-scale-preview-service.test.ts
@@ -1143,7 +1147,7 @@ It preserves reviewed ingredients, steps, tips, and favorite state, converts nul
 scalar values to undefined for creation, and retains source metadata and tags from
 the draft. Cleared fields never fall back to their original draft values.
 
-RecipeCreateIngredient and RecipeCreateStep require core position/text fields and
+RecipeIngredientInput and RecipeCreateStep require core position/text fields and
 allow optional metadata. Manual creation can continue sending minimal rows while
 import saving retains parsing fields, flags, and step sections. API coverage checks
 that this metadata survives JSON serialization. The adapter does not revalidate,

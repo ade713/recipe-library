@@ -94,4 +94,69 @@ describe("formatEditedIngredients", () => {
 
     expect(formatEditedIngredients(revertedRows)).toEqual([{ ...SAVED, position: 1 }]);
   });
+
+  it.each([false, true])("requests parsing for changed text while retaining flags: %p", (flag) => {
+    const savedIngredient = { ...SAVED, is_optional: flag, scale_locked: flag };
+    const rows = [{ id: 7, text: "  3 cups carrots  ", savedIngredient }];
+    const before = JSON.parse(JSON.stringify(rows));
+
+    const result = formatEditedIngredients(rows, { requestParsing: true });
+
+    expect(result).toStrictEqual([
+      {
+        position: 1,
+        original_text: "3 cups carrots",
+        is_optional: flag,
+        scale_locked: flag,
+      },
+    ]);
+    expect(rows).toEqual(before);
+  });
+
+  it("requests parsing for new rows while preserving unchanged rows and numbering", () => {
+    const rows: FormIngredientRow[] = [
+      { id: 1, text: "  ", savedIngredient: null },
+      { id: 2, text: `  ${SAVED.original_text}\n`, savedIngredient: SAVED },
+      { id: 3, text: "  1/3 cup flour  ", savedIngredient: null },
+    ];
+
+    expect(formatEditedIngredients(rows, { requestParsing: true })).toStrictEqual([
+      { ...SAVED, position: 1 },
+      { position: 2, original_text: "1/3 cup flour", is_optional: false, scale_locked: false },
+    ]);
+  });
+
+  it("preserves explicitly unparsed metadata for unchanged text even when requesting parsing", () => {
+    const savedIngredient: RecipeIngredient = {
+      ...SAVED,
+      quantity: null,
+      quantity_text: null,
+      unit: null,
+      name: null,
+      preparation_note: null,
+      parse_status: "unparsed",
+    };
+
+    expect(
+      formatEditedIngredients([{ id: 1, text: savedIngredient.original_text, savedIngredient }], {
+        requestParsing: true,
+      }),
+    ).toStrictEqual([{ ...savedIngredient, position: 1 }]);
+  });
+
+  it("keeps explicit defaults when requesting parsing is disabled", () => {
+    const rows: FormIngredientRow[] = [
+      { id: 1, text: "3 cups carrots", savedIngredient: SAVED },
+      { id: 2, text: "1 cup flour", savedIngredient: null },
+    ];
+
+    expect(formatEditedIngredients(rows, { requestParsing: false })).toStrictEqual(formatEditedIngredients(rows));
+  });
+
+  it("preserves intentional clearing when requesting parsing", () => {
+    expect(formatEditedIngredients([], { requestParsing: true })).toEqual([]);
+    expect(
+      formatEditedIngredients([{ id: 1, text: "  ", savedIngredient: SAVED }], { requestParsing: true }),
+    ).toEqual([]);
+  });
 });

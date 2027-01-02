@@ -21,6 +21,60 @@ const renderScreen = async (onSaved = jest.fn()) => {
 };
 
 describe("RecipeEditScreen", () => {
+  it("submits text-only ingredient edits and preserves them for retry after failure", async () => {
+    const firstIngredientLabel = "Ingredient 1";
+    const thirdIngredientLabel = "Ingredient 3";
+    const addIngredientLabel = "Add ingredient";
+    const changedText = "  3 cups carrots  ";
+    const newText = "  1/3 cup flour  ";
+    const saveErrorMessage = "Unable to save changes. Please try again.";
+    const ingredient = {
+      position: 1,
+      original_text: "2 cups carrots",
+      quantity: "2.000",
+      quantity_text: "2",
+      unit: "cup",
+      name: "carrots",
+      preparation_note: null,
+      is_optional: true,
+      scale_locked: true,
+      parse_status: "parsed",
+    };
+    const unchangedIngredient = { ...ingredient, position: 2, original_text: "2 cups peas", name: "peas" };
+    const recipe = makeRecipeDetailResponse({
+      id: RECIPE_ID,
+      ingredients: [ingredient, unchangedIngredient],
+    });
+    const onSaved = jest.fn();
+    jest.spyOn(recipeService, "loadRecipe").mockResolvedValue(recipe);
+    const saveMock = jest.spyOn(recipeService, "saveRecipeChanges").mockRejectedValue(new Error("Save failed"));
+
+    await renderScreen(onSaved);
+
+    await screen.findByLabelText(firstIngredientLabel);
+    await fireEvent.changeText(screen.getByLabelText(firstIngredientLabel), changedText);
+    await fireEvent.press(screen.getByRole("button", { name: addIngredientLabel }));
+    await fireEvent.changeText(screen.getByLabelText(thirdIngredientLabel), newText);
+    await fireEvent.press(screen.getByRole("button", { name: SAVE_CHANGES_LABEL }));
+
+    expect(await screen.findByText(saveErrorMessage)).toBeTruthy();
+    expect(saveMock).toHaveBeenCalledTimes(1);
+    expect(saveMock.mock.calls[0][0]).toBe(RECIPE_ID);
+    expect(saveMock.mock.calls[0][1].ingredients).toStrictEqual([
+      { position: 1, original_text: changedText.trim(), is_optional: true, scale_locked: true },
+      unchangedIngredient,
+      { position: 3, original_text: newText.trim(), is_optional: false, scale_locked: false },
+    ]);
+    expect(screen.getByLabelText(firstIngredientLabel)).toHaveDisplayValue(changedText);
+    expect(screen.getByLabelText(thirdIngredientLabel)).toHaveDisplayValue(newText);
+    expect(onSaved).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole("button", { name: SAVE_CHANGES_LABEL }));
+
+    expect(saveMock).toHaveBeenCalledTimes(2);
+    expect(saveMock.mock.calls[1]).toStrictEqual(saveMock.mock.calls[0]);
+  });
+
   it.each([false, true])("loads saved ingredients and saves them with clearAll=%p", async (clearAll) => {
     const ingredientInputLabel = "Ingredient 1";
     const removeIngredientLabel = "Remove ingredient 1";

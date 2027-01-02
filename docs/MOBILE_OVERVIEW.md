@@ -187,7 +187,7 @@ Ingredient rows submit position and original_text. The backend now parses these
 text-only rows using the same conservative parser as imports, so newly created
 manual recipes can scale supported quantities after saving and reloading. Parsing
 and exact scaling stay on the backend. Unsupported text remains unchanged;
-editing ingredient text still resets metadata without automatically reparsing it.
+saved-recipe editing requests parsing for new or changed ingredient text on save.
 
 The form handles submission errors and preserves entered values for retry. A
 screen-level saving flag also disables tag interactions, while the form's own
@@ -216,12 +216,18 @@ allowed scalar, and an explicit empty collection clears that collection. In
 particular, unavailable tag selections must not be mistaken for an intentional
 empty selection.
 
-The backend PATCH endpoint can now parse ingredient rows when all parsing metadata
-is omitted. The current shared edit formatter still sends explicit null metadata
-and unparsed status for changed/new rows, so those rows remain unparsed. The mobile
-payload adaptation is a follow-up; it must retain metadata for unchanged rows and
-account for the form's reuse in import review. Backend support alone does not
-change the current mobile editing behavior.
+RecipeEditScreen enables RecipeEditForm's requestIngredientParsing prop. At
+submission the form passes it to formatEditedIngredients as requestParsing, so
+new/changed rows omit parsing metadata and let the backend PATCH preparation parse
+their text. Unchanged rows retain saved metadata. The form defaults this option to
+false, preserving explicit null/unparsed defaults for changed/new import-review
+rows. No parsing happens on the phone.
+
+RecipeIngredientInput describes submitted ingredient rows with required position
+and original_text plus optional metadata. Creation/update requests and edit-form
+values share it; loaded ingredient snapshots remain full RecipeIngredient objects.
+Failed saves retain untrimmed input and saved snapshots, and retries submit the
+same prepared values unless the user edits them.
 
 [The edit route](../mobile/app/recipes/[id]/edit.tsx) handles successful saves with
 `router.dismissTo` for the saved recipe's detail route. This returns to an existing
@@ -282,10 +288,12 @@ on removal could make React associate an input with the wrong row.
 
 Ingredient editing also retains saved ingredient metadata per row.
 [formatEditedIngredients](../mobile/src/recipes/format-edited-ingredients.ts)
-preserves parsed fields when the trimmed text is unchanged, resets parsing fields
-when it changes, and retains existing optional/scaling-lock flags. New rows start
-with defaults. Keeping the original saved metadata in draft state allows reverting
-text to recover its original parsed values.
+preserves parsed fields when the trimmed text is unchanged and retains existing
+optional/scaling-lock flags. With requestParsing enabled, new/changed rows submit
+only position, trimmed original_text, and flags; new flags default to false. Without
+it, those rows carry explicit null parsing fields and unparsed status for import
+review. Blank rows are removed before numbering. Keeping saved snapshots in draft
+state lets reverted text recover its original metadata rather than being reparsed.
 
 ## URL import previews and fallback actions
 
@@ -515,9 +523,10 @@ resets when loading a recipe's notes or when the section unmounts.
 - Response types are compile-time contracts, not runtime JSON validation. The
   shared HTTP error currently exposes status rather than all backend error details.
 - Ingredient scaling is limited to 1x/2x/3x display previews for confidently parsed,
-  unlocked ingredients. Older unparsed recipes and edited ingredient lines are
-  not automatically reparsed; new text-only manual ingredients are parsed on creation. Unit conversion, pluralization,
-  and a separate desktop frontend remain future work.
+  unlocked ingredients. Unchanged older unparsed ingredients are not backfilled.
+  New manual ingredients and new/changed saved-recipe rows request backend parsing;
+  changed import-review rows retain unparsed defaults. Unit conversion,
+  pluralization, and a separate desktop frontend remain future work.
 
 For follow-up scope, consult [roadmap](ROADMAP.md) and
 [app considerations](APP_CONSIDERATIONS.md). Placeholder routes, wireframes, and
